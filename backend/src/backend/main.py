@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
 from backend.db import lifespan
-from backend.routers import auth, health
+from backend.routers import auth, faculty, health
 
 app = FastAPI(title="Rostera API", lifespan=lifespan)
 
@@ -18,3 +18,4 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(faculty.router)
