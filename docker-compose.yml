@@ -20,6 +20,11 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
+      # Signs login tokens. The default is for local dev only; set a real
+      # random value (e.g. `openssl rand -hex 32`) anywhere else.
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-0000}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
     ports:
       - "8000:8000"
     depends_on:
