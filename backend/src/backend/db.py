@@ -1,10 +1,4 @@
-"""Postgres access with psycopg 3 and raw SQL (the project rules out ORMs).
-
-The app holds one connection pool. Routes take a connection with
-`conn: Conn` and run SQL on it. Rows come back as dicts. The `with`
-block in get_conn commits when the request succeeds and rolls back if
-it raises.
-"""
+"""Postgres access using separate attendance and licensing pools."""
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
@@ -19,17 +13,41 @@ from backend.config import get_settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    pool = ConnectionPool(
-        get_settings().database_url,
+    settings = get_settings()
+
+    if not settings.database_url:
+        raise RuntimeError("DATABASE_URL is not set")
+
+    attendance_pool = ConnectionPool(
+        settings.database_url,
         kwargs={"row_factory": dict_row},
         open=False,
     )
-    pool.open(wait=True, timeout=30)
-    app.state.pool = pool
+
+    licensing_pool = None
+
+    if settings.licensing_database_url:
+        licensing_pool = ConnectionPool(
+            settings.licensing_database_url,
+            kwargs={"row_factory": dict_row},
+            open=False,
+        )
+
+    attendance_pool.open(wait=True, timeout=30)
+
     try:
+        if licensing_pool is not None:
+            licensing_pool.open(wait=True, timeout=30)
+            app.state.licensing_pool = licensing_pool
+
+        app.state.pool = attendance_pool
         yield
+
     finally:
-        pool.close()
+        if licensing_pool is not None:
+            licensing_pool.close()
+
+        attendance_pool.close()
 
 
 def get_conn(request: Request) -> Iterator[psycopg.Connection[DictRow]]:
@@ -38,4 +56,24 @@ def get_conn(request: Request) -> Iterator[psycopg.Connection[DictRow]]:
         yield conn
 
 
-Conn = Annotated[psycopg.Connection[DictRow], Depends(get_conn)]
+def get_licensing_conn(
+    request: Request,
+) -> Iterator[psycopg.Connection[DictRow]]:
+    pool = getattr(request.app.state, "licensing_pool", None)
+
+    if pool is None:
+        raise RuntimeError("Licensing database is not configured")
+
+    with pool.connection() as conn:
+        yield conn
+
+
+Conn = Annotated[
+    psycopg.Connection[DictRow],
+    Depends(get_conn),
+]
+
+LicensingConn = Annotated[
+    psycopg.Connection[DictRow],
+    Depends(get_licensing_conn),
+]

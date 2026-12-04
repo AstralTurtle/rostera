@@ -1,3 +1,4 @@
+
 services:
   db:
     image: postgres:16-alpine
@@ -7,9 +8,23 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-app}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Runs 01_schema.sql then 02_seed.sql, only when pgdata is empty.
-      # After changing the SQL, reset with: docker compose down -v
+      # Runs initialization SQL only when pgdata is empty.
       - ./backend/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  licensing-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${LICENSING_POSTGRES_USER:-license_app}
+      POSTGRES_PASSWORD: ${LICENSING_POSTGRES_PASSWORD:-license_app}
+      POSTGRES_DB: ${LICENSING_POSTGRES_DB:-licensing}
+    volumes:
+      - licensing_pgdata:/var/lib/postgresql/data
+      - ./backend/licensing_db:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -20,8 +35,8 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
-      # Signs login tokens. The default is for local dev only; set a real
-      # random value (e.g. `openssl rand -hex 32`) anywhere else.
+      LICENSING_DATABASE_URL: postgresql://${LICENSING_POSTGRES_USER:-license_app}:${LICENSING_POSTGRES_PASSWORD:-license_app}@licensing-db:5432/${LICENSING_POSTGRES_DB:-licensing}
+      # Development default only. Set a secure random secret outside local development.
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-0000}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
@@ -29,6 +44,8 @@ services:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      licensing-db:
         condition: service_healthy
 
   frontend:
@@ -43,3 +60,4 @@ services:
 
 volumes:
   pgdata:
+  licensing_pgdata:
