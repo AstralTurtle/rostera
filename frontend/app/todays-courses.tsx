@@ -147,9 +147,7 @@ function CourseCard({
       <div className="flex flex-col gap-1">
         {code && <p className="text-sm font-semibold text-accent">{code}</p>}
         <h2 className="text-xl font-bold leading-tight">{title}</h2>
-        <p className="text-sm opacity-70">
-          Section {course.section} · {course.role === "ta" ? "TA" : "Instructor"}
-        </p>
+        <p className="text-sm opacity-70">Section {course.section}</p>
       </div>
 
       {course.open_session_id !== null ? (
