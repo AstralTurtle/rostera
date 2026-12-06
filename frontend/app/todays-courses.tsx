@@ -4,8 +4,8 @@
 // button. Backed by GET /faculty/classes and POST /classes/{id}/sessions
 // (backend/src/backend/routers/faculty.py).
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { api, ApiError, getToken } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { api, ApiError, useHasToken } from "@/lib/api";
 
 type FacultyClass = {
   class_id: number;
@@ -47,11 +47,7 @@ export function TodaysCourses() {
   const [error, setError] = useState("");
   // The token is in localStorage, which the server render can't see: null
   // there (and while hydrating), then true/false.
-  const hasToken = useSyncExternalStore(
-    () => () => {},
-    () => getToken() !== null,
-    () => null,
-  );
+  const hasToken = useHasToken();
   const [rejected, setRejected] = useState(false);
   const signedIn = hasToken === null ? null : hasToken && !rejected;
   // Sessions started from this page, by class_id, so the code stays visible.
@@ -95,12 +91,16 @@ export function TodaysCourses() {
   if (classes === null) return <p role="status">Loading your courses…</p>;
   if (classes.length === 0) return <p role="status">You don&apos;t teach any courses.</p>;
 
+  // The class to start next: one that's already running, else the first.
+  const featuredId = (classes.find((c) => c.open_session_id !== null) ?? classes[0]).class_id;
+
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {classes.map((c) => (
         <CourseCard
           key={c.class_id}
           course={c}
+          featured={c.class_id === featuredId}
           started={started[c.class_id]}
           onStarted={(s) => {
             setStarted((prev) => ({ ...prev, [c.class_id]: s }));
@@ -112,12 +112,20 @@ export function TodaysCourses() {
   );
 }
 
+/** "CSC 336 Database Systems" -> code "CSC 336", title "Database Systems". */
+function splitName(name: string): { code: string | null; title: string } {
+  const m = name.match(/^([A-Za-z]{2,5}\s?\d{2,4}[A-Za-z]?)\s+(.+)$/);
+  return m ? { code: m[1], title: m[2] } : { code: null, title: name };
+}
+
 function CourseCard({
   course,
+  featured,
   started,
   onStarted,
 }: {
   course: FacultyClass;
+  featured: boolean;
   started: StartedSession | undefined;
   onStarted: (s: StartedSession) => void;
 }) {
@@ -144,10 +152,19 @@ function CourseCard({
     }
   }
 
+  const { code, title } = splitName(course.class_name);
+
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-black/10 p-5 dark:border-white/15">
-      <div>
-        <h2 className="font-semibold">{course.class_name}</h2>
+    <li
+      className={`flex flex-col gap-4 rounded-xl border p-5 ${
+        featured
+          ? "border-accent bg-accent/5"
+          : "border-black/15 bg-black/[0.02] dark:border-white/20 dark:bg-white/[0.03]"
+      }`}
+    >
+      <div className="flex flex-col gap-1">
+        {code && <p className="text-sm font-semibold text-accent">{code}</p>}
+        <h2 className="text-xl font-bold leading-tight">{title}</h2>
         <p className="text-sm opacity-70">
           Section {course.section} · {course.role === "ta" ? "TA" : "Instructor"}
         </p>
@@ -174,7 +191,11 @@ function CourseCard({
           type="button"
           onClick={start}
           disabled={busy}
-          className="self-start rounded bg-accent px-4 py-2 text-sm font-medium text-accent-foreground disabled:opacity-60"
+          className={`mt-auto rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60 ${
+            featured
+              ? "bg-accent text-accent-foreground"
+              : "border border-black/25 dark:border-white/30"
+          }`}
         >
           {busy ? "Starting…" : "Start session"}
         </button>
