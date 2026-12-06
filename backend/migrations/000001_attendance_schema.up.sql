@@ -1,3 +1,8 @@
+-- Migration 000001: create the attendance tables.
+-- Wrapped in a transaction so a failure leaves nothing half-made.
+
+BEGIN;
+
 -- Rostera attendance database (one per institution deployment).
 --
 -- Change from the mid-pitch ERD: roles are per course, not global.
@@ -65,3 +70,5 @@ CREATE TABLE attendance_records (
     PRIMARY KEY (session_id, user_id),
     CHECK ((attendance_status = 'flagged') = (flag_reason IS NOT NULL))
 );
+
+COMMIT;
