@@ -1,29 +1,23 @@
 "use client";
 
-// Faculty home: one card per class the user teaches, with a Start session
-// button. Backed by GET /faculty/classes and POST /classes/{id}/sessions
+// Faculty home: one card per class the user teaches. Start session opens the
+// new session's page; a class with a session already open links to it. Backed
+// by GET /faculty/classes and POST /classes/{id}/sessions
 // (backend/src/backend/routers/faculty.py).
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError, useHasToken } from "@/lib/api";
-
-type FacultyClass = {
-  class_id: number;
-  class_name: string;
-  section: string;
-  role: "instructor" | "ta" | "student";
-  open_session_id: number | null;
-};
+import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
 
 type StartedSession = {
   session_id: number;
-  code: string;
+  class_id: number;
   location_recorded: boolean;
 };
 
 type Coords = { latitude: number; longitude: number; accuracy: number };
-
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The instructor's position, or null if unavailable, denied or too slow. */
 function getPosition(): Promise<Coords | null> {
@@ -50,10 +44,7 @@ export function TodaysCourses() {
   const hasToken = useHasToken();
   const [rejected, setRejected] = useState(false);
   const signedIn = hasToken === null ? null : hasToken && !rejected;
-  // Sessions started from this page, by class_id, so the code stays visible.
-  const [started, setStarted] = useState<Record<number, StartedSession>>({});
-
-  // Bump to refetch (after starting a session, or on "Try again").
+  // Bump to refetch on "Try again".
   const [reloads, setReloads] = useState(0);
   const reload = () => setReloads((n) => n + 1);
 
@@ -101,37 +92,28 @@ export function TodaysCourses() {
           key={c.class_id}
           course={c}
           featured={c.class_id === featuredId}
-          started={started[c.class_id]}
-          onStarted={(s) => {
-            setStarted((prev) => ({ ...prev, [c.class_id]: s }));
-            reload();
-          }}
         />
       ))}
     </ul>
   );
 }
 
-/** "CSC 336 Database Systems" -> code "CSC 336", title "Database Systems". */
-function splitName(name: string): { code: string | null; title: string } {
-  const m = name.match(/^([A-Za-z]{2,5}\s?\d{2,4}[A-Za-z]?)\s+(.+)$/);
-  return m ? { code: m[1], title: m[2] } : { code: null, title: name };
+/** Where a session lives. `located=0` makes its page say no location was recorded. */
+function sessionHref(classId: number, sessionId: number, located = true): string {
+  const base = `/classes/${classId}/sessions/${sessionId}`;
+  return located ? base : `${base}?located=0`;
 }
 
 function CourseCard({
   course,
   featured,
-  started,
-  onStarted,
 }: {
   course: FacultyClass;
   featured: boolean;
-  started: StartedSession | undefined;
-  onStarted: (s: StartedSession) => void;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const isOpen = course.open_session_id !== null;
 
   async function start() {
     setBusy(true);
@@ -140,14 +122,14 @@ function CourseCard({
       // The session's location is the geofence reference (#7). If we can't get
       // one the session still starts, and the card says so.
       const position = await getPosition();
-      const session = await api<StartedSession & { class_id: number }>(
+      const session = await api<StartedSession>(
         `/classes/${course.class_id}/sessions`,
         { method: "POST", body: JSON.stringify(position ?? {}) },
       );
-      onStarted(session);
+      router.push(sessionHref(course.class_id, session.session_id, session.location_recorded));
+      // Stay busy: the button shouldn't be clickable again while we navigate.
     } catch (e) {
       setError(errorMessage(e));
-    } finally {
       setBusy(false);
     }
   }
@@ -170,21 +152,17 @@ function CourseCard({
         </p>
       </div>
 
-      {isOpen ? (
-        <div className="flex flex-col gap-1" role="status">
-          <p className="text-sm font-medium text-accent">Session open</p>
-          {started && (
-            <>
-              <p className="text-sm">
-                Code <span className="font-mono text-2xl font-semibold">{started.code}</span>
-              </p>
-              {!started.location_recorded && (
-                <p className="text-sm opacity-70">
-                  Location wasn&apos;t recorded, so there&apos;s no geofence for this session.
-                </p>
-              )}
-            </>
-          )}
+      {course.open_session_id !== null ? (
+        <div className="mt-auto flex flex-col gap-2">
+          <p role="status" className="text-sm font-medium text-accent">
+            Session open
+          </p>
+          <Link
+            href={sessionHref(course.class_id, course.open_session_id)}
+            className="rounded-md bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-foreground"
+          >
+            Open session
+          </Link>
         </div>
       ) : (
         <button
