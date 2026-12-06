@@ -7,14 +7,49 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-app}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Runs 01_schema.sql then 02_seed.sql, only when pgdata is empty.
-      # After changing the SQL, reset with: docker compose down -v
-      - ./backend/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Creates or updates the tables from backend/migrations, then exits.
+  # It records what it has applied, so it only runs new migrations.
+  migrate:
+    image: migrate/migrate:v4.18.3
+    volumes:
+      - ./backend/migrations:/migrations:ro
+    command:
+      - -path=/migrations
+      - -database=postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}?sslmode=disable
+      - up
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Local development only: loads sample users and classes into an empty
+  # database, then exits. A real deployment runs migrate, never seed.
+  seed:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-app}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-app}
+      PGDATABASE: ${POSTGRES_DB:-app}
+    volumes:
+      - ./backend/db:/seed:ro
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        if [ "$$(psql -tAc 'SELECT EXISTS (SELECT 1 FROM users)')" = t ]; then
+          echo "already seeded, skipping"
+        else
+          psql -v ON_ERROR_STOP=1 --single-transaction -f /seed/02_seed.sql -f /seed/03_dev_passwords.sql
+          echo "seeded"
+        fi
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   backend:
     build: ./backend
@@ -30,6 +65,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
 
   frontend:
     build:
