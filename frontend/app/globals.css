@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-/* Light by default. dark: utilities apply only under a .dark ancestor, not the
-   OS setting (Tailwind's default). */
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -23,10 +19,11 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Dark palette, opt-in: add class="dark" to <html>. */
-.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
 }
 
 body {
