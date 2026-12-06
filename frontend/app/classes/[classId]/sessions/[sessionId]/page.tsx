@@ -43,8 +43,8 @@ export default function SessionPage({
   }, [hasToken, classId, sessionId]);
 
   const back = (
-    <Link href="/" className="text-sm text-accent">
-      ← Today&apos;s courses
+    <Link href={`/classes/${classId}`} className="text-sm text-accent">
+      ← Course
     </Link>
   );
 
