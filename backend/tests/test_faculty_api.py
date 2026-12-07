@@ -140,6 +140,7 @@ def test_code_endpoint_returns_same_code(client):
     )
     assert r.status_code == 200
     assert r.json()["code"] == started["code"]
+    assert r.json()["expires_at"] == started["expires_at"]
 
 
 def test_code_regenerated_after_cache_loss(client):

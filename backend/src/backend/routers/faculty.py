@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from backend.auth import ClassMember, CurrentUserDep, Role, require_class_role
 from backend.db import Conn
-from backend.helpers.codes import add_code_to_session, session_codes
+from backend.helpers.codes import current_code as issue_code
 from backend.helpers.locations import Location, set_session_location
 
 router = APIRouter(tags=["faculty"])
@@ -40,12 +40,14 @@ class StartSessionOut(BaseModel):
     status: str
     started_at: datetime
     code: str
+    expires_at: datetime
     location_recorded: bool
 
 
 class SessionCode(BaseModel):
     session_id: int
     code: str
+    expires_at: datetime
 
 
 @router.get("/faculty/classes")
@@ -93,7 +95,7 @@ def start_session(
     ).fetchone()
 
     key = str(row["session_id"])
-    code = add_code_to_session(key)
+    code, expires_at = issue_code(key)
     located = body.latitude is not None and body.longitude is not None
     if located:
         set_session_location(
@@ -105,13 +107,18 @@ def start_session(
         status=row["session_status"],
         started_at=row["started_at"],
         code=code,
+        expires_at=expires_at,
         location_recorded=located,
     )
 
 
 @router.get("/classes/{class_id}/sessions/{session_id}/code")
 def current_code(session_id: int, member: StaffDep, conn: Conn) -> SessionCode:
-    """Current code for an open session; regenerated if the cache was lost."""
+    """Current code for an open session and when it expires.
+
+    A new code is issued if the cache was lost or the code has expired, so the
+    faculty page keeps the code fresh by asking again at `expires_at`.
+    """
     row = conn.execute(
         "SELECT session_status FROM attendance_sessions "
         "WHERE session_id = %s AND class_id = %s",
@@ -122,7 +129,5 @@ def current_code(session_id: int, member: StaffDep, conn: Conn) -> SessionCode:
     if row["session_status"] != "open":
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Session is closed")
 
-    key = str(session_id)
-    codes = session_codes.get(key)
-    code = codes[0] if codes else add_code_to_session(key)
-    return SessionCode(session_id=session_id, code=code)
+    code, expires_at = issue_code(str(session_id))
+    return SessionCode(session_id=session_id, code=code, expires_at=expires_at)
