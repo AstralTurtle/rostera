@@ -1,7 +1,7 @@
 """View an attendance session, close it, and download the results (#5).
 
-The live page polls the GET route. Starting a session and reading its code
-are in routers/faculty.py (#3).
+The live page refetches the GET route when routers/live.py says something
+changed. Starting a session and reading its code are in routers/faculty.py (#3).
 """
 import csv
 import io
@@ -13,6 +13,7 @@ from psycopg import errors
 from pydantic import BaseModel
 
 from backend.db import Conn
+from backend.helpers.live import class_topic, hub, session_topic
 from backend.helpers.locations import close_session_state
 from backend.routers.faculty import StaffDep
 
@@ -105,7 +106,7 @@ def _build_view(conn: Conn, session: dict[str, Any]) -> SessionView:
 
 @router.get("")
 def view_session(session_id: int, member: StaffDep, conn: Conn) -> SessionView:
-    """Who has checked in so far. The live page polls this."""
+    """Who has checked in so far. The live page refetches this on each nudge."""
     return _build_view(conn, _get_session(conn, member.class_id, session_id))
 
 
@@ -135,6 +136,7 @@ def close_session(session_id: int, member: StaffDep, conn: Conn) -> SessionView:
     # Save first, so a failed save doesn't clear the code of an open session.
     conn.commit()
     close_session_state(str(session_id))
+    hub.publish(session_topic(session_id), class_topic(member.class_id))
     return view
 
 

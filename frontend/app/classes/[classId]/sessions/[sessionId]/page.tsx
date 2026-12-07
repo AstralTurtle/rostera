@@ -2,7 +2,7 @@
 
 // An attendance session (#3, #5).
 // - Open: the temporary code students type in, its countdown, a live list of
-//   who has checked in (polled every few seconds), and Close session.
+//   who has checked in (updated live over a WebSocket), and Close session.
 // - Closed: the totals and a CSV download.
 // GET /classes/{id}/sessions/{sid}, GET .../code (only while open), and
 // GET /faculty/classes for the title.

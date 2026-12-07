@@ -1,9 +1,10 @@
-// The live attendance view for one session (#5): types, polling, and the CSV
+// The live attendance view for one session (#5): types, live updates, and the CSV
 // download. Routes are in backend/src/backend/routers/sessions.py. Client
 // components only.
 
 import { useCallback, useEffect, useState } from "react";
 import { api, API_URL, ApiError, getToken } from "@/lib/api";
+import { useLiveUpdates } from "@/lib/live";
 
 export type AttendanceStatus = "present" | "flagged" | "absent" | "not_yet";
 
@@ -29,62 +30,43 @@ export type SessionView = {
   students: StudentAttendance[];
 };
 
-/** How often an open session's list is refreshed. */
-export const POLL_MS = 3000;
-
-/** Statuses that mean the page can't work. Anything else is retried on the next poll. */
+/** Statuses that mean the page can't work. Anything else keeps the last view. */
 export const FATAL_STATUSES = [401, 403, 404];
 
 export const sessionPath = (classId: string | number, sessionId: string | number) =>
   `/classes/${classId}/sessions/${sessionId}`;
 
 /**
- * The session, refreshed every POLL_MS while it's open. Polling pauses while
- * the tab is hidden and stops once the session is closed. A failed poll keeps
- * the last view; only FATAL_STATUSES are returned as `error`.
+ * The session, refetched whenever the server says it changed (a check-in, or
+ * it was closed) while it's open. The socket is dropped once it's closed. A
+ * failed fetch keeps the last view; only FATAL_STATUSES are returned as `error`.
  */
 export function useSessionView(classId: string, sessionId: string, enabled: boolean) {
   const [view, setView] = useState<SessionView | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   // Bumped to fetch again.
-  const [polls, setPolls] = useState(0);
-  const refresh = useCallback(() => setPolls((n) => n + 1), []);
+  const [fetches, setFetches] = useState(0);
+  const refresh = useCallback(() => setFetches((n) => n + 1), []);
 
   useEffect(() => {
     if (!enabled) return;
     let stale = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onVisible = () => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", onVisible);
-      refresh();
-    };
-    // Wait POLL_MS, then poll now if the tab is visible or as soon as it is.
-    const scheduleNext = () => {
-      timer = setTimeout(() => {
-        if (document.hidden) document.addEventListener("visibilitychange", onVisible);
-        else refresh();
-      }, POLL_MS);
-    };
-
     api<SessionView>(sessionPath(classId, sessionId))
       .then((v) => {
-        if (stale) return;
-        setView(v);
-        if (v.status === "open") scheduleNext();
+        if (!stale) setView(v);
       })
       .catch((e: unknown) => {
-        if (stale) return;
-        if (e instanceof ApiError && FATAL_STATUSES.includes(e.status)) setError(e);
-        else scheduleNext();
+        if (!stale && e instanceof ApiError && FATAL_STATUSES.includes(e.status)) setError(e);
       });
-
     return () => {
       stale = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [enabled, classId, sessionId, polls, refresh]);
+  }, [enabled, classId, sessionId, fetches]);
+
+  useLiveUpdates(
+    enabled && view?.status === "open" ? `${sessionPath(classId, sessionId)}/live` : null,
+    refresh,
+  );
 
   return { view, setView, error, refresh };
 }

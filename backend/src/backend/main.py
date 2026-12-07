@@ -7,7 +7,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
 from backend.db import lifespan
-from backend.routers import analytics, auth, faculty, health, locations, sessions, student
+from backend.routers import (
+    analytics,
+    auth,
+    faculty,
+    health,
+    live,
+    locations,
+    sessions,
+    student,
+)
 from backend.services.analytics_access import analytics_enabled, sync_analytics_access
 from backend.services.licensing_client import verify_license
 
@@ -70,5 +79,6 @@ app.include_router(auth.router)
 app.include_router(faculty.router)
 app.include_router(sessions.router)
 app.include_router(student.router)
+app.include_router(live.router)
 app.include_router(locations.router)
 app.include_router(analytics.router)

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from backend.auth import ClassMember, CurrentUserDep, Role, require_class_role
 from backend.db import Conn
 from backend.helpers.codes import current_code as issue_code
+from backend.helpers.live import class_topic, hub
 from backend.helpers.locations import Location, set_session_location
 
 router = APIRouter(tags=["faculty"])
@@ -102,6 +103,10 @@ def start_session(
         set_session_location(
             key, Location(body.latitude, body.longitude, body.accuracy)
         )
+
+    # Commit first, so students' pages see the session when they refetch.
+    conn.commit()
+    hub.publish(class_topic(member.class_id))
     return StartSessionOut(
         session_id=row["session_id"],
         class_id=member.class_id,

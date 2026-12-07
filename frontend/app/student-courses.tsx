@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, useHasToken } from "@/lib/api";
 import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
+import { useLiveUpdates } from "@/lib/live";
 import { StudentCheckIn } from "./student-check-in";
 
 type StudentClass = Omit<FacultyClass, "role">;
@@ -15,15 +16,36 @@ export function StudentCourses({ classId }: { classId?: number }) {
   const [classes, setClasses] = useState<StudentClass[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  // Bumped to fetch again.
+  const [fetches, setFetches] = useState(0);
+  const refresh = useCallback(() => setFetches((n) => n + 1), []);
+  const loaded = useRef(false);
 
   useEffect(() => {
     if (!hasToken) return;
     let stale = false;
     api<StudentClass[]>("/student/classes")
-      .then((rows) => { if (!stale) setClasses(rows); })
-      .catch((e: unknown) => { if (!stale) setError(errorMessage(e)); });
-    return () => { stale = true; };
-  }, [hasToken, attempt]);
+      .then((rows) => {
+        if (stale) return;
+        loaded.current = true;
+        setClasses(rows);
+      })
+      .catch((e: unknown) => {
+        // A failed refresh keeps the last list; only the first load shows the error.
+        if (!stale && !loaded.current) setError(errorMessage(e));
+      });
+    return () => {
+      stale = true;
+    };
+  }, [hasToken, attempt, fetches]);
+
+  // The list is refetched when the server says a session started or closed in
+  // one of your classes, so it shows up without a reload. On the course page
+  // that stops once this class has an open session: the check-in form takes
+  // over from there, and its result stays on screen after the session closes.
+  const settled = classId !== undefined
+    && classes?.find((c) => c.class_id === classId)?.open_session_id != null;
+  useLiveUpdates(hasToken && !settled ? "/student/live" : null, refresh);
 
   if (!hasToken) return null;
   if (error) {

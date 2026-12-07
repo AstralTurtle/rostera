@@ -7,6 +7,7 @@ from backend.auth import CurrentUserDep, ClassMember, require_class_role
 from backend.db import Conn
 from backend.helpers.codes import code_status, current_code_expiry
 from backend.helpers.geofence import geofence_flag
+from backend.helpers.live import hub, session_topic
 from backend.helpers.locations import Location
 from backend.routers.locations import LocationIn
 
@@ -114,6 +115,9 @@ def check_in(session_id: int, body: CheckInRequest, member: StudentDep, conn: Co
     if record is None:
         raise HTTPException(409, detail="already_checked_in")
 
+    # Commit first, so the instructor's page sees the check-in when it refetches.
+    conn.commit()
+    hub.publish(session_topic(session_id))
     return CheckInResult(**record)
 
 
