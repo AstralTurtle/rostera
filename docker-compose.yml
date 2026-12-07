@@ -75,6 +75,11 @@ services:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
+        # Institution branding (optional). Rebuild after changing:
+        # docker compose up --build
+        NEXT_PUBLIC_ACCENT_COLOR: ${NEXT_PUBLIC_ACCENT_COLOR:-}
+        NEXT_PUBLIC_INSTITUTION_NAME: ${NEXT_PUBLIC_INSTITUTION_NAME:-}
+        NEXT_PUBLIC_INSTITUTION_LOGO_URL: ${NEXT_PUBLIC_INSTITUTION_LOGO_URL:-}
     ports:
       - "3000:3000"
     depends_on:
