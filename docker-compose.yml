@@ -60,6 +60,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       LICENSING_SERVICE_URL: http://licensing-api:8001
       LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
+      ROSTERA_LICENSE_KEY: ${ROSTERA_LICENSE_KEY:?Set ROSTERA_LICENSE_KEY in .env}
     ports:
       - "8000:8000"
     depends_on:

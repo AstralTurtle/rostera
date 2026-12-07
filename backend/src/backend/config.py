@@ -10,6 +10,7 @@ class Settings:
     cors_origins: list[str]
     licensing_service_url: str
     licensing_service_token: str
+    license_key: str | None
 
 
 def _required(name: str) -> str:
@@ -24,14 +25,25 @@ def get_settings() -> Settings:
     if len(jwt_secret.encode()) < 32:
         raise RuntimeError("JWT_SECRET must be at least 32 bytes")
 
+    cors_origins = [
+        origin.strip()
+        for origin in os.environ.get(
+            "CORS_ORIGINS", "http://localhost:3000"
+        ).split(",")
+        if origin.strip()
+    ]
+
     return Settings(
         database_url=os.environ.get("DATABASE_URL"),
         jwt_secret=jwt_secret,
         jwt_expire_minutes=int(os.environ.get("JWT_EXPIRE_MINUTES", "60")),
-        cors_origins=["http:" + "/" * 2 + "localhost:3000"],
+        cors_origins=cors_origins,
         licensing_service_url=os.environ.get(
             "LICENSING_SERVICE_URL",
-            "http:" + "/" * 2 + "licensing-api:8001",
+            "http://licensing-api:8001",
+        ).rstrip("/"),
+        licensing_service_token=os.environ.get(
+            "LICENSING_SERVICE_TOKEN", ""
         ),
-        licensing_service_token=os.environ.get("LICENSING_SERVICE_TOKEN", ""),
+        license_key=os.environ.get("ROSTERA_LICENSE_KEY"),
     )

@@ -1,36 +1,44 @@
 """HTTP client for the standalone licensing service."""
 
 import httpx
-from fastapi import HTTPException, status
 
 from backend.config import get_settings
 
 
-def verify_license(license_key: str) -> dict:
+async def verify_license(license_key: str) -> dict:
     settings = get_settings()
 
+    if not settings.licensing_service_token:
+        raise RuntimeError("LICENSING_SERVICE_TOKEN is not set")
+
     try:
-        response = httpx.get(
-            settings.licensing_service_url
-            + "/internal/licenses/verify",
-            params={"license_key": license_key},
-            headers={
-                "Authorization": "Bearer "
-                + settings.licensing_service_token
-            },
-            timeout=5.0,
-        )
-        response.raise_for_status()
-        return response.json()
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.post(
+                f"{settings.licensing_service_url}/internal/licenses/verify",
+                json={"license_key": license_key},
+                headers={
+                    "Authorization": (
+                        f"Bearer {settings.licensing_service_token}"
+                    )
+                },
+            )
+            response.raise_for_status()
+            result = response.json()
 
     except httpx.HTTPStatusError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Licensing service request failed",
+        raise RuntimeError(
+            "Licensing service rejected the verification request"
+        ) from exc
+    except httpx.RequestError as exc:
+        raise RuntimeError(
+            "Licensing service is unavailable"
+        ) from exc
+    except ValueError as exc:
+        raise RuntimeError(
+            "Licensing service returned an invalid response"
         ) from exc
 
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Licensing service is unavailable",
-        ) from exc
+    if not isinstance(result, dict):
+        raise RuntimeError("Licensing service returned an invalid response")
+
+    return result
