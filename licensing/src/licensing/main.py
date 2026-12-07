@@ -3,6 +3,7 @@
 from hmac import compare_digest
 
 from fastapi import FastAPI, Header, HTTPException, status
+from pydantic import BaseModel
 
 from licensing.config import get_settings
 from licensing.db import LicensingConn, lifespan
@@ -35,9 +36,13 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/internal/licenses/verify")
+class LicenseVerificationRequest(BaseModel):
+    license_key: str
+
+
+@app.post("/internal/licenses/verify")
 def verify_license(
-    license_key: str,
+    request: LicenseVerificationRequest,
     conn: LicensingConn,
     authorization: str | None = Header(default=None),
 ):
@@ -80,7 +85,7 @@ def verify_license(
                 ON p.plan_id = s.plan_id
             WHERE i.license_key = %s
             """,
-            (license_key,),
+            (request.license_key,),
         )
         result = cur.fetchone()
 
