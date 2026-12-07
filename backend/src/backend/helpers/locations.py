@@ -6,7 +6,7 @@ this is just a cache. Lost on restart until the faculty client refreshes it.
 """
 from dataclasses import dataclass
 
-from backend.helpers.codes import session_codes
+from backend.helpers.codes import drop_session_codes
 
 
 @dataclass(frozen=True)
@@ -29,5 +29,5 @@ def get_session_location(session_id: str) -> Location | None:
 
 def close_session_state(session_id: str) -> None:
     """Drop the cached code(s) and location once a session is closed."""
-    session_codes.pop(session_id, None)
+    drop_session_codes(session_id)
     session_locations.pop(session_id, None)
