@@ -1,4 +1,3 @@
-
 services:
   db:
     image: postgres:16-alpine
@@ -8,7 +7,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-app}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Runs initialization SQL only when pgdata is empty.
       - ./backend/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -24,28 +22,50 @@ services:
       POSTGRES_DB: ${LICENSING_POSTGRES_DB:-licensing}
     volumes:
       - licensing_pgdata:/var/lib/postgresql/data
-      - ./backend/licensing_db:/docker-entrypoint-initdb.d:ro
+      - ./licensing/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  licensing-api:
+    build:
+      context: ./licensing
+      dockerfile: Dockerfile
+    environment:
+      LICENSING_DATABASE_URL: postgresql://${LICENSING_POSTGRES_USER:-license_app}:${LICENSING_POSTGRES_PASSWORD:-license_app}@licensing-db:5432/${LICENSING_POSTGRES_DB:-licensing}
+      LICENSING_JWT_SECRET: ${LICENSING_JWT_SECRET:?Set LICENSING_JWT_SECRET in .env}
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
+      LICENSING_JWT_EXPIRE_MINUTES: ${LICENSING_JWT_EXPIRE_MINUTES:-60}
+    depends_on:
+      licensing-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
-      LICENSING_DATABASE_URL: postgresql://${LICENSING_POSTGRES_USER:-license_app}:${LICENSING_POSTGRES_PASSWORD:-license_app}@licensing-db:5432/${LICENSING_POSTGRES_DB:-licensing}
-      # Development default only. Set a secure random secret outside local development.
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-0000}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      LICENSING_SERVICE_URL: http://licensing-api:8001
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
-      licensing-db:
+      licensing-api:
         condition: service_healthy
 
   frontend:

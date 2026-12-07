@@ -1,0 +1,19 @@
+[project]
+name = "rostera-licensing"
+version = "0.1.0"
+description = "Standalone Rostera licensing service"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.163.1",
+    "psycopg[binary,pool]>=3.3.9",
+    "pwdlib[argon2]>=0.4.2",
+    "pyjwt>=2.15.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "licensing"
+module-root = "src"
