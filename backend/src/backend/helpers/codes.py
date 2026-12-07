@@ -8,7 +8,7 @@ KEEP = 2
 
 # A code is valid for CODE_TTL. check_code allows GRACE on top, so a student
 # who read the code just before it rotated isn't turned away mid-typing.
-CODE_TTL = timedelta(minutes=5)
+CODE_TTL = timedelta(seconds=30)
 GRACE = timedelta(seconds=15)
 
 session_codes: defaultdict[str, deque[str]] = defaultdict(lambda: deque(maxlen=KEEP))
