@@ -13,8 +13,6 @@ services:
       timeout: 5s
       retries: 10
 
-  # Creates or updates the tables from backend/migrations, then exits.
-  # It records what it has applied, so it only runs new migrations.
   migrate:
     image: migrate/migrate:v4.18.3
     volumes:
@@ -27,8 +25,6 @@ services:
       db:
         condition: service_healthy
 
-  # Local development only: loads sample users and classes into an empty
-  # database, then exits. A real deployment runs migrate, never seed.
   seed:
     image: postgres:16-alpine
     environment:
@@ -51,15 +47,53 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  licensing-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${LICENSING_POSTGRES_USER:-license_app}
+      POSTGRES_PASSWORD: ${LICENSING_POSTGRES_PASSWORD:-license_app}
+      POSTGRES_DB: ${LICENSING_POSTGRES_DB:-licensing}
+    volumes:
+      - licensing_pgdata:/var/lib/postgresql/data
+      - ./licensing/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  licensing-api:
+    build:
+      context: ./licensing
+      dockerfile: Dockerfile
+    environment:
+      LICENSING_DATABASE_URL: postgresql://${LICENSING_POSTGRES_USER:-license_app}:${LICENSING_POSTGRES_PASSWORD:-license_app}@licensing-db:5432/${LICENSING_POSTGRES_DB:-licensing}
+      LICENSING_JWT_SECRET: ${LICENSING_JWT_SECRET:?Set LICENSING_JWT_SECRET in .env}
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
+      LICENSING_JWT_EXPIRE_MINUTES: ${LICENSING_JWT_EXPIRE_MINUTES:-60}
+    depends_on:
+      licensing-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
-      # Signs login tokens. The default is for local dev only; set a real
-      # random value (e.g. `openssl rand -hex 32`) anywhere else.
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-0000}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      LICENSING_SERVICE_URL: http://licensing-api:8001
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
+      ROSTERA_LICENSE_KEY: ${ROSTERA_LICENSE_KEY:?Set ROSTERA_LICENSE_KEY in .env}
     ports:
       - "8000:8000"
     depends_on:
@@ -69,14 +103,14 @@ services:
         condition: service_completed_successfully
       seed:
         condition: service_completed_successfully
+      licensing-api:
+        condition: service_healthy
 
   frontend:
     build:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
-        # Institution branding (optional). Rebuild after changing:
-        # docker compose up --build
         NEXT_PUBLIC_ACCENT_COLOR: ${NEXT_PUBLIC_ACCENT_COLOR:-}
         NEXT_PUBLIC_INSTITUTION_NAME: ${NEXT_PUBLIC_INSTITUTION_NAME:-}
         NEXT_PUBLIC_INSTITUTION_LOGO_URL: ${NEXT_PUBLIC_INSTITUTION_LOGO_URL:-}
@@ -87,3 +121,4 @@ services:
 
 volumes:
   pgdata:
+  licensing_pgdata:
