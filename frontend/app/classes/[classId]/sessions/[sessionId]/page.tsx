@@ -29,8 +29,12 @@ export default function SessionPage({
   // Bumped when the code runs out, to fetch the next one.
   const [refreshes, setRefreshes] = useState(0);
 
-  const fail = (e: unknown) =>
-    setError({ status: e instanceof ApiError ? e.status : 0, message: errorMessage(e) });
+  // Only these statuses mean the page can't work (signed out, no access,
+  // gone, or session ended). Anything else is treated as transient.
+  const fail = (e: unknown) => {
+    const status = e instanceof ApiError ? e.status : 0;
+    if ([401, 403, 404, 409].includes(status)) setError({ status, message: errorMessage(e) });
+  };
 
   // The class name, for the title. Loaded once.
   useEffect(() => {
@@ -52,15 +56,20 @@ export default function SessionPage({
   useEffect(() => {
     if (!hasToken) return;
     let stale = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     api<{ code: string; expires_at: string }>(`/classes/${classId}/sessions/${sessionId}/code`)
       .then((body) => {
         if (!stale) setCode({ code: body.code, expiresAt: Date.parse(body.expires_at) });
       })
       .catch((e: unknown) => {
-        if (!stale) fail(e);
+        if (stale) return;
+        fail(e);
+        // Transient failure: keep showing the last code and try again in 1s.
+        retry = setTimeout(() => setRefreshes((n) => n + 1), 1000);
       });
     return () => {
       stale = true;
+      clearTimeout(retry);
     };
   }, [hasToken, classId, sessionId, refreshes]);
 
