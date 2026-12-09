@@ -11,6 +11,7 @@ class Settings:
     licensing_service_url: str
     licensing_service_token: str
     license_key: str | None
+    geofence_radius_m: float
 
 
 def _required(name: str) -> str:
@@ -24,6 +25,10 @@ def get_settings() -> Settings:
     jwt_secret = _required("JWT_SECRET")
     if len(jwt_secret.encode()) < 32:
         raise RuntimeError("JWT_SECRET must be at least 32 bytes")
+
+    geofence_radius_m = float(os.environ.get("GEOFENCE_RADIUS_M", "100"))
+    if geofence_radius_m <= 0:
+        raise RuntimeError("GEOFENCE_RADIUS_M must be positive")
 
     cors_origins = [
         origin.strip()
@@ -46,4 +51,5 @@ def get_settings() -> Settings:
             "LICENSING_SERVICE_TOKEN", ""
         ),
         license_key=os.environ.get("ROSTERA_LICENSE_KEY"),
+        geofence_radius_m=geofence_radius_m,
     )
