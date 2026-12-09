@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthGuard } from "./auth-guard";
+import { LogoutButton } from "./logout-button";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,8 +43,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           ) : (
             <span className="text-lg font-semibold text-accent">{institutionName}</span>
           )}
+          <div className="ml-auto">
+            <LogoutButton />
+          </div>
         </header>
-        <main className="flex flex-1 flex-col">{children}</main>
+        <main className="flex flex-1 flex-col">
+          <AuthGuard>{children}</AuthGuard>
+        </main>
       </body>
     </html>
   );
