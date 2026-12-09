@@ -36,8 +36,8 @@ vars for `npm run build`). All are optional.
 | Variable | Default | Used for |
 |---|---|---|
 | `NEXT_PUBLIC_ACCENT_COLOR` | `#4f46e5` | Buttons and accents (`bg-accent`, `text-accent`). White text sits on it, so pick a dark enough color. |
-| `NEXT_PUBLIC_INSTITUTION_NAME` | `Rostera` | Header text, and the logo's alt text |
-| `NEXT_PUBLIC_INSTITUTION_LOGO_URL` | none | Header logo; the name shows when unset |
+| `NEXT_PUBLIC_INSTITUTION_NAME` | `Rostera` | Header text, shown beside the logo |
+| `NEXT_PUBLIC_INSTITUTION_LOGO_URL` | none | Header logo, shown before the name |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so after changing one,
 rebuild: `docker compose up --build`.

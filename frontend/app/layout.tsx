@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthGuard } from "./auth-guard";
 import { LogoutButton } from "./logout-button";
+import { UserName } from "./user-name";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,13 +38,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <header className="flex items-center gap-3 border-b border-black/10 px-6 py-4 dark:border-white/15">
           {/* Logo slot: set NEXT_PUBLIC_INSTITUTION_LOGO_URL to show one. */}
-          {institutionLogo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- any URL, no next/image domain config
-            <img src={institutionLogo} alt={institutionName} className="h-8 w-auto" />
-          ) : (
-            <span className="text-lg font-semibold text-accent">{institutionName}</span>
+          {institutionLogo && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- any URL, no next/image domain config */}
+              <img src={institutionLogo} alt="" className="h-8 w-auto" />
+              <span aria-hidden className="h-6 w-px bg-black/20 dark:bg-white/25" />
+            </>
           )}
-          <div className="ml-auto">
+          <span className="text-lg font-semibold">{institutionName}</span>
+          <div className="ml-auto flex items-center gap-3">
+            <UserName />
             <LogoutButton />
           </div>
         </header>
