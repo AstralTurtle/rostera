@@ -1,0 +1,114 @@
+"use client";
+
+// A running attendance session: the temporary code students type in.
+// GET /classes/{id}/sessions/{sid}/code and GET /faculty/classes.
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { use, useEffect, useState } from "react";
+import { api, ApiError, useHasToken } from "@/lib/api";
+import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
+
+type Loaded = { code: string; course: FacultyClass | undefined };
+
+export default function SessionPage({
+  params,
+}: {
+  params: Promise<{ classId: string; sessionId: string }>;
+}) {
+  const { classId, sessionId } = use(params);
+  const located = useSearchParams().get("located") !== "0";
+  const hasToken = useHasToken();
+  const [data, setData] = useState<Loaded | null>(null);
+  const [error, setError] = useState<{ status: number; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!hasToken) return;
+    let stale = false;
+    Promise.all([
+      api<{ code: string }>(`/classes/${classId}/sessions/${sessionId}/code`),
+      api<FacultyClass[]>("/faculty/classes"),
+    ])
+      .then(([{ code }, classes]) => {
+        if (stale) return;
+        setData({ code, course: classes.find((c) => c.class_id === Number(classId)) });
+      })
+      .catch((e: unknown) => {
+        if (stale) return;
+        setError({ status: e instanceof ApiError ? e.status : 0, message: errorMessage(e) });
+      });
+    return () => {
+      stale = true;
+    };
+  }, [hasToken, classId, sessionId]);
+
+  const back = (
+    <Link href={`/classes/${classId}`} className="text-sm text-accent">
+      ← Course
+    </Link>
+  );
+
+  if (hasToken === null) return <p className="px-6 py-10" role="status">Loading…</p>;
+  if (!hasToken || error?.status === 401) {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-10">
+        {back}
+        <p role="status">Sign in to see this session.</p>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-10">
+        {back}
+        <p role="alert">
+          {error.status === 409
+            ? "This session is closed."
+            : error.status === 404 || error.status === 403
+              ? "Session not found."
+              : `Couldn't load this session: ${error.message}`}
+        </p>
+      </div>
+    );
+  }
+  if (data === null) return <p className="px-6 py-10" role="status">Loading session…</p>;
+
+  const title = data.course ? splitName(data.course.class_name).title : "Session";
+  const code = data.course ? splitName(data.course.class_name).code : null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
+      {back}
+      <div className="flex items-center gap-3">
+        <h1 className="text-3xl font-bold">
+          {code ? `${code} · ` : ""}
+          {title} · Session {sessionId}
+        </h1>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">
+          <span aria-hidden className="size-2 rounded-full bg-green-600" />
+          Open
+        </span>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-[18rem_1fr]">
+        <section className="flex flex-col gap-2 rounded-xl border border-accent bg-accent/5 p-5">
+          <h2 className="text-sm opacity-70">Temporary code</h2>
+          <p className="font-mono text-4xl font-bold tracking-wider text-accent">{data.code}</p>
+          {!located && (
+            <p className="text-sm opacity-70">
+              Location wasn&apos;t recorded, so there&apos;s no geofence for this session.
+            </p>
+          )}
+        </section>
+
+        <section className="rounded-xl border border-black/15 p-5 dark:border-white/20">
+          <div className="flex justify-between border-b border-black/10 pb-2 text-sm opacity-70 dark:border-white/15">
+            <span>Student</span>
+            <span>Time</span>
+          </div>
+          <p className="pt-4 text-sm opacity-70">No check-ins yet.</p>
+        </section>
+      </div>
+    </div>
+  );
+}
