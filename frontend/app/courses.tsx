@@ -1,7 +1,8 @@
 "use client";
 
-// Faculty home: one card per class the user teaches. The title opens the
-// course page; the button starts (or reopens) the class's attendance session.
+// Faculty home: one card per class the user teaches, always all of them.
+// Classes with an open session are grouped first under "In session". The title
+// opens the course page; the button starts (or reopens) the attendance session.
 // GET /faculty/classes (backend/src/backend/routers/faculty.py).
 
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { api, ApiError, useHasToken } from "@/lib/api";
 import { SessionAction } from "./session-action";
 import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
 
-export function TodaysCourses() {
+export function Courses() {
   const [classes, setClasses] = useState<FacultyClass[] | null>(null);
   const [error, setError] = useState("");
   // The token is in localStorage, which the server render can't see: null
@@ -56,19 +57,37 @@ export function TodaysCourses() {
   if (classes === null) return <p role="status">Loading your courses…</p>;
   if (classes.length === 0) return <p role="status">You don&apos;t teach any courses.</p>;
 
-  // The class to start next: one that's already running, else the first.
-  const featuredId = (classes.find((c) => c.open_session_id !== null) ?? classes[0]).class_id;
+  const inSession = classes.filter((c) => c.open_session_id !== null);
+  const rest = classes.filter((c) => c.open_session_id === null);
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {classes.map((c) => (
-        <CourseCard
-          key={c.class_id}
-          course={c}
-          featured={c.class_id === featuredId}
-        />
-      ))}
-    </ul>
+    <div className="flex flex-col gap-8">
+      {inSession.length > 0 && <CourseSection heading="In session" courses={inSession} live />}
+      {rest.length > 0 && (
+        <CourseSection heading={inSession.length > 0 ? "Not in session" : "All courses"} courses={rest} />
+      )}
+    </div>
+  );
+}
+
+function CourseSection({
+  heading,
+  courses,
+  live = false,
+}: {
+  heading: string;
+  courses: FacultyClass[];
+  live?: boolean;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold">{heading}</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {courses.map((c) => (
+          <CourseCard key={c.class_id} course={c} featured={live} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -85,11 +104,11 @@ function CourseCard({ course, featured }: { course: FacultyClass; featured: bool
     >
       <div className="flex flex-col gap-1">
         {code && <p className="text-sm font-semibold text-accent">{code}</p>}
-        <h2 className="text-xl font-bold leading-tight">
+        <h3 className="text-xl font-bold leading-tight">
           <Link href={`/classes/${course.class_id}`} className="hover:underline">
             {title}
           </Link>
-        </h2>
+        </h3>
         <p className="text-sm opacity-70">Section {course.section}</p>
       </div>
       <SessionAction course={course} featured={featured} />
