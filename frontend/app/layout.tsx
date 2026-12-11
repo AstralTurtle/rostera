@@ -5,6 +5,8 @@ import "./globals.css";
 import { AuthGuard } from "./auth-guard";
 import { LogoutButton } from "./logout-button";
 import { UserName } from "./user-name";
+import { Suspense } from "react";
+
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -52,7 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="flex flex-1 flex-col">
-          <AuthGuard>{children}</AuthGuard>
+          <Suspense fallback={<p role="status">Loading...</p>}>
+            <AuthGuard>{children}</AuthGuard>
+          </Suspense>
         </main>
       </body>
     </html>

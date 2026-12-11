@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/faculty";
+import { CodeTimer } from "./code-timer";
 
 type CheckInResult = { attendance_status: string; flag_reason: string | null };
 
@@ -11,8 +12,57 @@ export function StudentCheckIn({ classId, sessionId }: { classId: number; sessio
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState("");
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (outcome) return;
+
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function refreshWindow() {
+      let delay = 1000;
+
+      try {
+        const window = await api<{expires_at: string | null}>(
+          `/classes/${classId}/sessions/${sessionId}/check-in`,
+          {signal: controller.signal},
+        );
+        if (controller.signal.aborted) return;
+
+        const deadline = window.expires_at ? Date.parse(window.expires_at) : null;
+        setExpiresAt(deadline);
+        if (deadline !== null) {
+          delay = Math.max(deadline - Date.now(), 1000);
+        }
+      } catch (e: unknown) {
+        if (controller.signal.aborted) return;
+
+        if (e instanceof ApiError) {
+          if (e.status === 401) return; // Auth guard should already be handling login.
+          if (e.message === "session_closed" || e.message === "session_not_found" || e.status === 403) {
+            setOutcome(e.message === "session_closed" 
+              ? "This session has closed." 
+              : "This session is unavailable.");
+            return;
+          }
+        }
+
+        // This because timing requests can fail while check-in works.
+        setExpiresAt(null);
+      }
+
+      timer = setTimeout(refreshWindow, delay);
+    }
+
+    void refreshWindow();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [classId, sessionId, outcome]);
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || !code.trim()) return;
     setPending(true);
@@ -43,6 +93,7 @@ export function StudentCheckIn({ classId, sessionId }: { classId: number; sessio
   if (outcome) return <p role="status">{outcome}</p>;
   return (
     <form onSubmit={submit} className="flex flex-col items-start gap-3">
+      {expiresAt !== null && <CodeTimer expiresAt={expiresAt} />}
       <label htmlFor="attendance-code" className="font-semibold">Attendance code</label>
       <input id="attendance-code" value={code} onChange={(e) => setCode(e.target.value)}
         autoCapitalize="characters" autoComplete="off" spellCheck={false} required disabled={pending}
