@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 
 // Inlined at build time (Dockerfile build arg), so a change needs a rebuild.
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API_URL =process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const TOKEN_KEY = "rostera.token";
 
