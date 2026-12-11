@@ -79,3 +79,13 @@ def test_drop_session_codes_clears_both(clock):
     drop_session_codes("s")
     assert "s" not in codes.session_codes
     assert "s" not in codes.session_expiry
+
+
+def test_code_status_distinguishes_wrong_from_expired(clock):
+    code, _ = current_code("s")
+
+    assert codes.code_status("s", "??????") == "wrong"
+    clock.advance(CODE_TTL)
+    assert codes.code_status("s", code) == "valid"
+    clock.advance(GRACE)
+    assert codes.code_status("s", code) == "expired"

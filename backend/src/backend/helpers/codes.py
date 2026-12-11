@@ -2,6 +2,7 @@
 import secrets
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 CHAR_LIST = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 KEEP = 2
@@ -55,14 +56,24 @@ def drop_session_codes(session_id: str) -> None:
     session_expiry.pop(session_id, None)
 
 
-def check_code(session_id: str, u_code: str) -> bool:
-    codes = session_codes.get(session_id)
-    if not codes:
-        return False
+def code_status(session_id: str, u_code: str) -> Literal["valid", "wrong", "expired"]: 
+    """Classify a submitted code after trimming whitespace and uppercasing it.
+    Return "wrong" if no expiry entry for the code, including after eviction or if its absent
+    Return "valid" until the grace period ends,
+    Return "expired" at or after that boundary while the entry is retained.
+    """
+    code = u_code.strip().upper()
+    expires_at = session_expiry.get(session_id, {}).get(code)
 
-    u_code = u_code.strip().upper()
-    expires_at = session_expiry.get(session_id, {}).get(u_code)
-    return u_code in codes and expires_at is not None and _now() < expires_at + GRACE
+    if expires_at is None or code not in session_codes.get(session_id, ()):
+        return "wrong"
+    if _now() >= expires_at + GRACE:
+        return "expired"
+    return "valid"
+
+
+def check_code(session_id: str, u_code: str) -> bool:
+    return code_status(session_id, u_code) == "valid"
 
 
 if __name__ == "__main__":

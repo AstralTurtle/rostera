@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
 from backend.db import lifespan
-from backend.routers import auth, faculty, health, sessions
+from backend.routers import auth, faculty, health, sessions, student
 from backend.services.licensing_client import verify_license
 
 
@@ -45,3 +45,4 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(faculty.router)
 app.include_router(sessions.router)
+app.include_router(student.router)
