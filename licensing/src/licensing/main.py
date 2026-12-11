@@ -70,7 +70,18 @@ def verify_license(
                 s.start_date,
                 s.end_date,
                 p.plan_name,
-                p.max_instances
+                p.max_instances,
+                -- Categories of the add-ons on the active subscription, e.g.
+                -- {analytics}. The attendance API turns features on from these.
+                COALESCE(
+                    (
+                        SELECT array_agg(DISTINCT a.category ORDER BY a.category)
+                        FROM subscription_add_ons sa
+                        JOIN add_ons a ON a.add_on_id = sa.add_on_id
+                        WHERE sa.subscription_id = s.subscription_id
+                    ),
+                    '{}'
+                ) AS add_ons
             FROM institutions i
             LEFT JOIN LATERAL (
                 SELECT *
@@ -105,6 +116,9 @@ def verify_license(
         "plan_name": result["plan_name"],
         "max_instances": result["max_instances"],
         "subscription_status": result["subscription_status"],
+        # Add-on categories ("analytics", "hosting", ...). Empty without an
+        # active subscription.
+        "add_ons": list(result.get("add_ons") or []) if valid else [],
         "end_date": (
             result["end_date"].isoformat()
             if result["end_date"]
