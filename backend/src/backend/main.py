@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.config import get_settings
 from backend.db import lifespan
 from backend.routers import auth, faculty, health, sessions
+from backend.services.analytics_access import analytics_enabled, sync_analytics_access
 from backend.services.licensing_client import verify_license
 
 
@@ -27,8 +28,11 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
         raise RuntimeError(f"Rostera license verification failed: {reason}")
 
     app.state.license = license_result
+    app.state.analytics_enabled = analytics_enabled(license_result)
 
     async with lifespan(app):
+        with app.state.pool.connection() as conn:
+            sync_analytics_access(conn, app.state.analytics_enabled)
         yield
 
 
