@@ -16,6 +16,7 @@ import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
 import { downloadCsv, FATAL_STATUSES, sessionPath, useSessionView, type SessionView } from "@/lib/sessions";
 import { AttendanceList, formatTime } from "./attendance-list";
 import { CloseSession } from "./close-session";
+import { RecordLocation } from "./record-location";
 
 // `expiresAt` is epoch ms. Each fetch makes a new object, so a refetch that
 // returns the same code still restarts the expiry timer below.
@@ -172,11 +173,12 @@ export default function SessionPage({
             ) : (
               <p role="status">Loading code…</p>
             )}
-            {!located && (
-              <p className="text-sm opacity-70">
-                Location wasn&apos;t recorded, so there&apos;s no geofence for this session.
-              </p>
-            )}
+            <RecordLocation
+              classId={classId}
+              sessionId={sessionId}
+              initiallyRecorded={located ? null : false}
+              checkKey={code?.expiresAt}
+            />
           </section>
         ) : (
           <Results classId={classId} sessionId={sessionId} view={view} />
