@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage, type FacultyClass, type Role } from "@/lib/faculty";
 import { SessionAction } from "@/app/session-action";
+import { StudentCourses } from "@/app/student-courses";
 
 type Widget = ComponentType<{ classId: number }>;
 
@@ -45,9 +46,8 @@ function AttendanceSessionWidget({ classId }: { classId: number }) {
   );
 }
 
-// Students have no widgets yet (check-in is #6).
 export const WIDGETS: Record<Role, Widget[]> = {
   instructor: [AttendanceSessionWidget],
   ta: [AttendanceSessionWidget],
-  student: [],
+  student: [StudentCourses],
 };
