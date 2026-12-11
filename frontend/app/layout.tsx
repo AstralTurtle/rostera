@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -54,7 +54,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="flex flex-1 flex-col">
+<<<<<<< HEAD
           <Suspense fallback={<p role="status">Loading...</p>}>
+=======
+          {/* AuthGuard reads the URL (usePathname), which dynamic routes like
+              /classes/[classId] only know at request time. Without this
+              boundary `next build` fails on those routes. */}
+          <Suspense fallback={<p className="px-6 py-10" role="status">Loading…</p>}>
+>>>>>>> upstream/main
             <AuthGuard>{children}</AuthGuard>
           </Suspense>
         </main>
