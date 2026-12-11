@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -16,9 +15,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Institution branding. Each deployment serves one institution, so these are
-// Docker build args (inlined at build time; a change needs a rebuild). Empty
-// args arrive as "", hence || rather than ??.
 const institutionName = process.env.NEXT_PUBLIC_INSTITUTION_NAME || "Rostera";
 const institutionLogo = process.env.NEXT_PUBLIC_INSTITUTION_LOGO_URL;
 const accentColor = process.env.NEXT_PUBLIC_ACCENT_COLOR;
@@ -28,7 +24,7 @@ export const metadata: Metadata = {
   description: "Class attendance with a temporary code",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
@@ -43,7 +39,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         </Suspense>
         <main className="flex flex-1 flex-col">
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <p className="px-6 py-10" role="status">
+                Loading…
+              </p>
+            }
+          >
             <AuthGuard>{children}</AuthGuard>
           </Suspense>
         </main>
