@@ -105,6 +105,31 @@ def get_institution(
     return institution
 
 
+@router.get("/{institution_id}/license-key")
+def get_institution_license_key(
+    institution_id: int,
+    conn: LicensingConn,
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT license_key
+            FROM institutions
+            WHERE institution_id = %s
+            """,
+            (institution_id,),
+        )
+        institution = cur.fetchone()
+
+    if institution is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Institution not found",
+        )
+
+    return {"license_key": institution["license_key"]}
+
+
 @router.patch("/{institution_id}")
 def update_institution(
     institution_id: int,

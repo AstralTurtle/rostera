@@ -114,10 +114,15 @@ services:
         NEXT_PUBLIC_ACCENT_COLOR: ${NEXT_PUBLIC_ACCENT_COLOR:-}
         NEXT_PUBLIC_INSTITUTION_NAME: ${NEXT_PUBLIC_INSTITUTION_NAME:-}
         NEXT_PUBLIC_INSTITUTION_LOGO_URL: ${NEXT_PUBLIC_INSTITUTION_LOGO_URL:-}
+    environment:
+      LICENSING_API_URL: http://licensing-api:8001
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_started
+      licensing-api:
+        condition: service_healthy
 
 volumes:
   pgdata:
