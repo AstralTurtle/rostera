@@ -17,12 +17,12 @@ type StartedSession = {
   location_recorded: boolean;
 };
 
-type Coords = { latitude: number; longitude: number; accuracy: number };
+export type Coords = { latitude: number; longitude: number; accuracy: number };
 
 type Position = { coords: Coords } | { failure: string };
 
 /** The instructor's position, or why we couldn't get one. */
-function getPosition(): Promise<Position> {
+export function getPosition(): Promise<Position> {
   if (!("geolocation" in navigator)) {
     return Promise.resolve({ failure: "This browser doesn't support location." });
   }
