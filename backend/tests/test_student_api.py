@@ -101,3 +101,17 @@ def test_student_checks_in_once(client):
         ).fetchall()
 
     assert rows == [("pnair@example.edu", "present", True)]
+
+
+def test_student_check_in_window_shows_only_faculty_code_expiry(client):
+    opened = start(client)
+    assert opened.status_code == 201
+    session = opened.json()
+    response = client.get(
+        f"/classes/1/sessions/{session['session_id']}/check-in",
+        headers=headers(client, "pnair@example.edu"),
+    )
+
+    assert response.status_code == 200
+    assert session["expires_at"] is not None
+    assert response.json() == {"expires_at": session["expires_at"]}

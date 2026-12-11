@@ -76,5 +76,13 @@ def check_code(session_id: str, u_code: str) -> bool:
     return code_status(session_id, u_code) == "valid"
 
 
+def current_code_expiry(session_id: str) -> datetime | None:
+    """Return the latest issued code expiry (Student countdown)"""
+    codes = session_codes.get(session_id)
+    if not codes:
+        return None
+    return session_expiry.get(session_id, {}).get(codes[0])
+
+
 if __name__ == "__main__":
     print(_gen_code())

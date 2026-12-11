@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from typing import Annotated
+from datetime import datetime
 
 from backend.auth import CurrentUserDep, ClassMember, require_class_role
 from backend.db import Conn
-from backend.helpers.codes import code_status
+from backend.helpers.codes import code_status, current_code_expiry
 
 router = APIRouter(tags=["student"])
 
@@ -41,6 +42,10 @@ class CheckInRequest(BaseModel):
 class CheckInResult(BaseModel):
     attendance_status: str
     flag_reason: str | None
+
+
+class CheckInWindow(BaseModel):
+    expires_at: datetime | None
 
 
 @router.post(
@@ -85,3 +90,20 @@ def check_in(session_id: int, body: CheckInRequest, member: StudentDep, conn: Co
     return CheckInResult(**record)
 
 
+@router.get("/classes/{class_id}/sessions/{session_id}/check-in")
+def check_in_window(session_id: int, member: StudentDep, conn: Conn) -> CheckInWindow:
+    session = conn.execute(
+        """
+        SELECT session_status
+        FROM attendance_sessions
+        WHERE class_id = %s AND session_id = %s
+        """,
+        (member.class_id, session_id),
+    ).fetchone()
+
+    if session is None:
+        raise HTTPException(404, detail="session_not_found")
+    if session["session_status"] != "open":
+        raise HTTPException(409, detail="session_closed")
+
+    return CheckInWindow(expires_at=current_code_expiry(str(session_id)))
