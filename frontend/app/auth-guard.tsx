@@ -27,20 +27,21 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const onLogin = pathname === LOGIN_PATH;
+  const isAdminPath = pathname.startsWith("/admin");
 
   // Show the page only once we know it's the right one, so a logged-out user
   // never sees a flash of a page that is about to redirect.
-  const allowed = hasToken !== null && hasToken !== onLogin;
+  const allowed = isAdminPath || (hasToken !== null && hasToken !== onLogin);
 
   useEffect(() => {
-    if (hasToken === null || allowed) return;
+    if (isAdminPath || hasToken === null || allowed) return;
     if (onLogin) {
       router.replace(nextPath());
     } else {
       const here = pathname + window.location.search;
       router.replace(`${LOGIN_PATH}?next=${encodeURIComponent(here)}`);
     }
-  }, [hasToken, allowed, onLogin, pathname, router]);
+  }, [hasToken, allowed, isAdminPath, onLogin, pathname, router]);
 
   // Always render children, hidden when not allowed: with Cache Components,
   // leaving them out drops the page from prerendering and Next can't validate

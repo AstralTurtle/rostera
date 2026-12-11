@@ -35,7 +35,6 @@ class PaymentCreate(BaseModel):
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_payment(data: PaymentCreate, conn: LicensingConn):
     with conn.cursor() as cur:
-        # Confirm that the subscription exists.
         cur.execute(
             """
             SELECT subscription_id
@@ -44,15 +43,12 @@ def create_payment(data: PaymentCreate, conn: LicensingConn):
             """,
             (data.subscription_id,),
         )
-
         if cur.fetchone() is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Subscription not found",
             )
 
-        # If an add-on was supplied, confirm it is attached
-        # to the specified subscription.
         if data.add_on_id is not None:
             cur.execute(
                 """
@@ -69,36 +65,35 @@ def create_payment(data: PaymentCreate, conn: LicensingConn):
                     detail="Add-on is not attached to this subscription",
                 )
 
-            cur.execute(
-                """
-                INSERT INTO payments (
-                    subscription_id,
-                    add_on_id,
-                    amount,
-                    payment_reference
-                )
-                VALUES (%s, %s, %s, %s)
-                ON CONFLICT (payment_reference) DO NOTHING
-                RETURNING payment_id, subscription_id, add_on_id,
-                        amount, paid_at, payment_reference
-                """,
-                (
-                    data.subscription_id,
-                    data.add_on_id,
-                    data.amount,
-                    data.payment_reference,
-                ),
+        cur.execute(
+            """
+            INSERT INTO payments (
+                subscription_id,
+                add_on_id,
+                amount,
+                payment_reference
+            )
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (payment_reference) DO NOTHING
+            RETURNING payment_id, subscription_id, add_on_id,
+                      amount, paid_at, payment_reference
+            """,
+            (
+                data.subscription_id,
+                data.add_on_id,
+                data.amount,
+                data.payment_reference,
+            ),
+        )
+        payment = cur.fetchone()
+
+        if payment is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Payment reference already exists",
             )
 
-            payment = cur.fetchone()
-
-            if payment is None:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Payment reference already exists",
-                )
-
-            return payment
+        return payment
 
 
 @router.get("")
