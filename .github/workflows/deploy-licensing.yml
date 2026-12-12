@@ -5,7 +5,7 @@ name: Deploy licensing
 
 on:
   push:
-    branches: [main, ci/licensing-deploy] # TODO: drop ci/licensing-deploy before merging
+    branches: [main]
     paths:
       - licensing/**
       - frontend/**
