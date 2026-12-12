@@ -54,7 +54,23 @@ async function submitRequest(path: string, method: string, data: object) {
   const result = await response.json();
 
   if (!response.ok) {
-    throw new Error(result.detail ?? "The request could not be completed.");
+    const detail = result?.detail;
+    const message = Array.isArray(detail)
+      ? detail
+          .map((item) =>
+            typeof item === "string"
+              ? item
+              : typeof item?.msg === "string"
+                ? item.msg
+                : JSON.stringify(item),
+          )
+          .filter(Boolean)
+          .join("; ")
+      : typeof detail === "string"
+        ? detail
+        : "The request could not be completed.";
+
+    throw new Error(message || "The request could not be completed.");
   }
 
   return result;
@@ -83,6 +99,31 @@ export function SubscriptionManager({
     String(subscriptions[0]?.subscription_id ?? ""),
   );
 
+  // Fall back to the first available record after async data loads.
+  const selectedInstitutionId = institutions.some(
+    (item) => String(item.institution_id) === institutionId,
+  )
+    ? institutionId
+    : String(institutions[0]?.institution_id ?? "");
+
+  const selectedPlanId = plans.some(
+    (item) => String(item.plan_id) === planId,
+  )
+    ? planId
+    : String(plans[0]?.plan_id ?? "");
+
+  const selectedRenewalId = subscriptions.some(
+    (item) => String(item.subscription_id) === renewalId,
+  )
+    ? renewalId
+    : String(subscriptions[0]?.subscription_id ?? "");
+
+  const selectedPaymentSubscriptionId = subscriptions.some(
+    (item) => String(item.subscription_id) === paymentSubscriptionId,
+  )
+    ? paymentSubscriptionId
+    : String(subscriptions[0]?.subscription_id ?? "");
+
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -95,8 +136,8 @@ export function SubscriptionManager({
 
     try {
       await submitRequest("subscriptions", "POST", {
-        institution_id: Number(institutionId),
-        plan_id: Number(planId),
+        institution_id: Number(selectedInstitutionId),
+        plan_id: Number(selectedPlanId),
         start_date: startDate,
         end_date: endDate,
         status: "active",
@@ -119,7 +160,7 @@ export function SubscriptionManager({
 
     try {
       await submitRequest(
-        `subscriptions/${renewalId}`,
+        `subscriptions/${selectedRenewalId}`,
         "PATCH",
         {
           end_date: renewalEndDate,
@@ -144,7 +185,7 @@ export function SubscriptionManager({
 
     try {
       const subscription = subscriptions.find(
-        (item) => item.subscription_id === Number(paymentSubscriptionId),
+        (item) => item.subscription_id === Number(selectedPaymentSubscriptionId),
       );
 
       const plan = plans.find(
@@ -214,7 +255,7 @@ export function SubscriptionManager({
             Institution
             <select
               className={input}
-              value={institutionId}
+              value={selectedInstitutionId}
               onChange={(event) => setInstitutionId(event.target.value)}
               required
               disabled={institutions.length === 0}
@@ -231,7 +272,7 @@ export function SubscriptionManager({
             Plan
             <select
               className={input}
-              value={planId}
+              value={selectedPlanId}
               onChange={(event) => setPlanId(event.target.value)}
               required
               disabled={plans.length === 0}
@@ -293,7 +334,7 @@ export function SubscriptionManager({
             Subscription
             <select
               className={input}
-              value={renewalId}
+              value={selectedRenewalId}
               onChange={(event) => setRenewalId(event.target.value)}
               required
               disabled={!subscriptions.length}
@@ -347,7 +388,7 @@ export function SubscriptionManager({
             Subscription
             <select
               className={input}
-              value={paymentSubscriptionId}
+              value={selectedPaymentSubscriptionId}
               onChange={(event) => setPaymentSubscriptionId(event.target.value)}
               required
               disabled={!subscriptions.length}
