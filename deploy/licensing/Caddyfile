@@ -1,0 +1,15 @@
+{$LICENSING_HOST} {
+	# The one endpoint the demo backend calls, once, when it starts.
+	# Guarded by LICENSING_SERVICE_TOKEN inside the API.
+	handle /internal/licenses/verify {
+		reverse_proxy licensing-api:8001
+	}
+
+	# Everything else is the admin UI. Its /api/admin/* routes proxy to the
+	# licensing API over the compose network, so /licensing/* is never public.
+	redir / /admin/login 302
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
