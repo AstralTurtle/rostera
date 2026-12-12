@@ -48,6 +48,8 @@ services:
         condition: service_completed_successfully
 
   licensing-db:
+    profiles:
+      - licensing
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${LICENSING_POSTGRES_USER:-license_app}
@@ -63,14 +65,18 @@ services:
       retries: 10
 
   licensing-api:
+    profiles:
+      - licensing
     build:
       context: ./licensing
       dockerfile: Dockerfile
     environment:
       LICENSING_DATABASE_URL: postgresql://${LICENSING_POSTGRES_USER:-license_app}:${LICENSING_POSTGRES_PASSWORD:-license_app}@licensing-db:5432/${LICENSING_POSTGRES_DB:-licensing}
-      LICENSING_JWT_SECRET: ${LICENSING_JWT_SECRET:?Set LICENSING_JWT_SECRET in .env}
-      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
+      LICENSING_JWT_SECRET: ${LICENSING_JWT_SECRET:-}
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:-}
       LICENSING_JWT_EXPIRE_MINUTES: ${LICENSING_JWT_EXPIRE_MINUTES:-60}
+    ports:
+      - "127.0.0.1:8001:8001"
     depends_on:
       licensing-db:
         condition: service_healthy
@@ -91,9 +97,11 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-0000}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      APP_ENV: ${APP_ENV:-production}
+      ROSTERA_LICENSE_SKIP: ${ROSTERA_LICENSE_SKIP:-false}
       LICENSING_SERVICE_URL: http://licensing-api:8001
-      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
-      ROSTERA_LICENSE_KEY: ${ROSTERA_LICENSE_KEY:?Set ROSTERA_LICENSE_KEY in .env}
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:-}
+      ROSTERA_LICENSE_KEY: ${ROSTERA_LICENSE_KEY:-}
     ports:
       - "8000:8000"
     depends_on:
@@ -103,8 +111,6 @@ services:
         condition: service_completed_successfully
       seed:
         condition: service_completed_successfully
-      licensing-api:
-        condition: service_healthy
 
   frontend:
     build:
