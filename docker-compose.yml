@@ -123,6 +123,7 @@ services:
         condition: service_started
       licensing-api:
         condition: service_healthy
+        required: false
 
 volumes:
   pgdata:

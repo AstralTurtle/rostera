@@ -44,6 +44,16 @@ function oneYearLater(date: string) {
   return localDate(result);
 }
 
+function dayAfter(date: string) {
+  const result = new Date(`${date}T12:00:00`);
+  result.setDate(result.getDate() + 1);
+  return localDate(result);
+}
+
+function reloadAfterSuccess() {
+  window.setTimeout(() => window.location.reload(), 1800);
+}
+
 async function submitRequest(path: string, method: string, data: object) {
   const response = await fetch(`/api/admin/licensing/${path}`, {
     method,
@@ -93,7 +103,7 @@ export function SubscriptionManager({
   const [renewalId, setRenewalId] = useState(
     String(subscriptions[0]?.subscription_id ?? ""),
   );
-  const [renewalEndDate, setRenewalEndDate] = useState(oneYearLater(today));
+  const [renewalEndDate, setRenewalEndDate] = useState("");
 
   const [paymentSubscriptionId, setPaymentSubscriptionId] = useState(
     String(subscriptions[0]?.subscription_id ?? ""),
@@ -117,6 +127,23 @@ export function SubscriptionManager({
   )
     ? renewalId
     : String(subscriptions[0]?.subscription_id ?? "");
+
+  const selectedRenewalSubscription = subscriptions.find(
+    (item) => String(item.subscription_id) === selectedRenewalId,
+  );
+  const renewalBaseDate =
+    selectedRenewalSubscription &&
+    selectedRenewalSubscription.end_date > today
+      ? selectedRenewalSubscription.end_date
+      : today;
+  const renewalMinEndDate =
+    selectedRenewalSubscription &&
+    selectedRenewalSubscription.end_date >= today
+      ? dayAfter(selectedRenewalSubscription.end_date)
+      : today;
+  const suggestedRenewalEndDate = oneYearLater(renewalBaseDate);
+  const effectiveRenewalEndDate =
+    renewalEndDate || suggestedRenewalEndDate;
 
   const selectedPaymentSubscriptionId = subscriptions.some(
     (item) => String(item.subscription_id) === paymentSubscriptionId,
@@ -144,7 +171,7 @@ export function SubscriptionManager({
       });
 
       setSuccess("Subscription created successfully.");
-      window.location.reload();
+      reloadAfterSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to create subscription.");
     } finally {
@@ -159,17 +186,30 @@ export function SubscriptionManager({
     setSuccess("");
 
     try {
+      if (!selectedRenewalSubscription) {
+        throw new Error("Select a valid subscription to renew.");
+      }
+
+      if (
+        effectiveRenewalEndDate < renewalMinEndDate ||
+        effectiveRenewalEndDate <= selectedRenewalSubscription.end_date
+      ) {
+        throw new Error(
+          "The new end date must be after the current end date and cannot be in the past.",
+        );
+      }
+
       await submitRequest(
         `subscriptions/${selectedRenewalId}`,
         "PATCH",
         {
-          end_date: renewalEndDate,
+          end_date: effectiveRenewalEndDate,
           status: "active",
         },
       );
 
       setSuccess("Subscription renewed successfully.");
-      window.location.reload();
+      reloadAfterSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to renew subscription.");
     } finally {
@@ -204,7 +244,7 @@ export function SubscriptionManager({
       });
 
       setSuccess("Mock payment recorded successfully.");
-      window.location.reload();
+      reloadAfterSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to record payment.");
     } finally {
@@ -335,7 +375,10 @@ export function SubscriptionManager({
             <select
               className={input}
               value={selectedRenewalId}
-              onChange={(event) => setRenewalId(event.target.value)}
+              onChange={(event) => {
+                setRenewalId(event.target.value);
+                setRenewalEndDate("");
+              }}
               required
               disabled={!subscriptions.length}
             >
@@ -352,7 +395,8 @@ export function SubscriptionManager({
             <input
               className={input}
               type="date"
-              value={renewalEndDate}
+              min={renewalMinEndDate}
+              value={effectiveRenewalEndDate}
               onChange={(event) => setRenewalEndDate(event.target.value)}
               required
             />
