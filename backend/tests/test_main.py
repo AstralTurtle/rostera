@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -10,9 +10,25 @@ import importlib
 main = importlib.import_module("backend.main")
 
 
+class FakePool:
+    @contextmanager
+    def connection(self):
+        yield object()
+
+
 @asynccontextmanager
-async def fake_database_lifespan(_app):
+async def fake_database_lifespan(app):
+    app.state.pool = FakePool()
     yield
+
+
+@pytest.fixture(autouse=True)
+def analytics_sync_calls(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        main, "sync_analytics_access", lambda _conn, enabled: calls.append(enabled)
+    )
+    return calls
 
 
 def make_settings(**overrides):
@@ -38,7 +54,7 @@ def run_lifespan(app):
     asyncio.run(enter_lifespan())
 
 
-def test_development_license_bypass_skips_verification(monkeypatch):
+def test_development_license_bypass_skips_verification(monkeypatch, analytics_sync_calls):
     settings = make_settings(
         app_env="development",
         license_skip=True,
@@ -55,7 +71,10 @@ def test_development_license_bypass_skips_verification(monkeypatch):
     assert app.state.license == {
         "valid": True,
         "mode": "development-bypass",
+        "add_ons": ["analytics"],
     }
+    assert app.state.analytics_enabled is True
+    assert analytics_sync_calls == [True]
     verify_license.assert_not_awaited()
 
 
@@ -78,7 +97,7 @@ def test_production_rejects_license_bypass(monkeypatch):
     verify_license.assert_not_awaited()
 
 
-def test_valid_license_is_verified_when_bypass_disabled(monkeypatch):
+def test_valid_license_is_verified_when_bypass_disabled(monkeypatch, analytics_sync_calls):
     settings = make_settings(
         app_env="development",
         license_skip=False,
@@ -96,3 +115,5 @@ def test_valid_license_is_verified_when_bypass_disabled(monkeypatch):
 
     verify_license.assert_awaited_once_with("test-license-key")
     assert app.state.license == license_result
+    assert app.state.analytics_enabled is False
+    assert analytics_sync_calls == [False]
