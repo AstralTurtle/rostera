@@ -120,6 +120,8 @@ services:
         NEXT_PUBLIC_ACCENT_COLOR: ${NEXT_PUBLIC_ACCENT_COLOR:-}
         NEXT_PUBLIC_INSTITUTION_NAME: ${NEXT_PUBLIC_INSTITUTION_NAME:-}
         NEXT_PUBLIC_INSTITUTION_LOGO_URL: ${NEXT_PUBLIC_INSTITUTION_LOGO_URL:-}
+        # The published Tableau dashboard (#11). Empty hides the Analytics link.
+        NEXT_PUBLIC_ANALYTICS_URL: ${NEXT_PUBLIC_ANALYTICS_URL:-}
     ports:
       - "3000:3000"
     depends_on:
