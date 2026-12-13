@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response, status
+from psycopg import errors
 from pydantic import BaseModel
 
 from backend.db import Conn
@@ -111,32 +112,24 @@ def view_session(session_id: int, member: StaffDep, conn: Conn) -> SessionView:
 @router.post("/close")
 def close_session(session_id: int, member: StaffDep, conn: Conn) -> SessionView:
     """Close the session and save everyone who didn't check in as absent."""
-    # The status check is part of the update, so two requests can't both close.
-    session = conn.execute(
-        """
-        UPDATE attendance_sessions
-        SET session_status = 'closed', closed_at = now()
-        WHERE session_id = %s AND class_id = %s AND session_status = 'open'
-        RETURNING session_id, class_id, session_status, started_at, closed_at
-        """,
-        (session_id, member.class_id),
-    ).fetchone()
-    if session is None:
-        _get_session(conn, member.class_id, session_id)  # 404 if it isn't there
+    _get_session(conn, member.class_id, session_id)  # 404 if not in this class
+
+    # The stored procedure (migration 000003) does both steps. Its status
+    # check is part of its update, so two requests can't both close.
+    try:
+        conn.execute("CALL close_attendance_session(%s)", (session_id,))
+    except errors.ObjectNotInPrerequisiteState:
+        conn.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT, detail="Session is already closed"
-        )
+        ) from None
+    except errors.NoDataFound:  # deleted since the check above
+        conn.rollback()
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail="Session not found"
+        ) from None
 
-    conn.execute(
-        """
-        INSERT INTO attendance_records (session_id, user_id, attendance_status)
-        SELECT %s, user_id, 'absent'
-        FROM enrollment
-        WHERE class_id = %s AND role = 'student'
-        ON CONFLICT (session_id, user_id) DO NOTHING
-        """,
-        (session_id, member.class_id),
-    )
+    session = _get_session(conn, member.class_id, session_id)
     view = _build_view(conn, session)
 
     # Save first, so a failed save doesn't clear the code of an open session.
