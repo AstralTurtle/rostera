@@ -7,8 +7,10 @@
 --   2. A student can only be marked present or flagged while the session is
 --      open (a check-in can't be added after the session closed).
 --
--- Closing a session (mark it closed, then save everyone who didn't check in
--- as absent) is now one stored procedure, close_attendance_session.
+-- A session's lifecycle is two stored procedures:
+--   start_attendance_session  opens a session, at most one open per class
+--   close_attendance_session  closes it and saves everyone who didn't check
+--                             in as absent
 
 BEGIN;
 
@@ -76,7 +78,47 @@ CREATE TRIGGER attendance_records_session_open
     FOR EACH ROW
     EXECUTE FUNCTION check_record_session_open();
 
--- 3. Close a session -------------------------------------------------------------
+-- 3. Start a session -------------------------------------------------------------
+--
+-- A class can have only one open session. The API used to check that and
+-- then insert as two separate steps, so two requests at the same moment could
+-- both pass the check. Locking the class row first makes the second request
+-- wait until the first is saved, and then see its open session.
+-- The staff check is the trigger above. Returns the new session's id.
+-- Errors:
+--   P0002 (no_data_found)     the class doesn't exist
+--   23505 (unique_violation)  the class already has an open session
+
+CREATE PROCEDURE start_attendance_session(
+    p_class_id   INTEGER,
+    p_started_by INTEGER,
+    INOUT p_session_id INTEGER DEFAULT NULL
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM 1 FROM classes WHERE class_id = p_class_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'class % not found', p_class_id
+            USING ERRCODE = 'P0002';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM attendance_sessions
+        WHERE class_id = p_class_id AND session_status = 'open'
+    ) THEN
+        RAISE EXCEPTION 'class % already has an open session', p_class_id
+            USING ERRCODE = '23505';
+    END IF;
+
+    INSERT INTO attendance_sessions (class_id, started_by)
+    VALUES (p_class_id, p_started_by)
+    RETURNING session_id INTO p_session_id;
+END;
+$$;
+
+REVOKE ALL ON PROCEDURE start_attendance_session(INTEGER, INTEGER, INTEGER) FROM PUBLIC;
+
+-- 4. Close a session -------------------------------------------------------------
 --
 -- Runs inside the caller's transaction, so both steps are saved together or
 -- not at all. The status check is part of the UPDATE, so if two requests try

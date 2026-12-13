@@ -8,6 +8,7 @@ Class 1 in the seed: 1 mchen instructor, 3 srivera TA, and three students:
 4 pnair, 5 jlee, 6 aokafor. Seed session 1 is closed.
 """
 import os
+import threading
 
 import psycopg
 import pytest
@@ -136,6 +137,89 @@ def test_past_check_ins_on_closed_sessions_still_load(conn):
 
 def test_seed_session_is_unchanged(conn):
     assert records(conn, 1) == {4: "present", 5: "flagged", 6: "absent"}
+
+
+# --- start_attendance_session ---------------------------------------------------
+
+
+def start_proc(conn, class_id=1, started_by=1):
+    return conn.execute(
+        "CALL start_attendance_session(%s, %s, NULL)", (class_id, started_by)
+    ).fetchone()["p_session_id"]
+
+
+def test_start_opens_a_session(conn):
+    sid = start_proc(conn)
+    row = conn.execute(
+        "SELECT class_id, started_by, session_status, closed_at "
+        "FROM attendance_sessions WHERE session_id = %s",
+        (sid,),
+    ).fetchone()
+    assert row == {"class_id": 1, "started_by": 1, "session_status": "open", "closed_at": None}
+
+
+def test_start_while_a_session_is_open_fails(conn):
+    start_proc(conn)
+    with pytest.raises(errors.UniqueViolation, match="already has an open session"):
+        start_proc(conn, started_by=3)
+
+
+def test_start_after_close_works(conn):
+    close(conn, start_proc(conn))
+    assert start_proc(conn) > 0
+
+
+def test_start_is_per_class(conn):
+    start_proc(conn, class_id=1, started_by=1)
+    assert start_proc(conn, class_id=2, started_by=2) > 0
+
+
+def test_start_unknown_class_fails(conn):
+    with pytest.raises(errors.NoDataFound, match="not found"):
+        start_proc(conn, class_id=999_999)
+
+
+def test_start_by_student_fails(conn):
+    with pytest.raises(errors.CheckViolation):
+        start_proc(conn, started_by=4)
+
+
+def test_two_starts_at_once_open_only_one_session():
+    """The second start waits for the first, then sees its open session."""
+    url = os.environ["TEST_DATABASE_URL"]
+    with psycopg.connect(url, row_factory=dict_row) as a, \
+         psycopg.connect(url, row_factory=dict_row) as b:
+        sid = start_proc(a)  # a holds the class lock until it commits
+        b.execute("SET lock_timeout = '5s'")
+        result = {}
+
+        def second():
+            try:
+                start_proc(b, started_by=3)
+                result["second"] = "started"
+            except errors.UniqueViolation:
+                result["second"] = "conflict"
+            finally:
+                b.rollback()
+
+        t = threading.Thread(target=second)
+        t.start()
+        t.join(0.5)
+        assert t.is_alive(), "the second start should be waiting for the first"
+        a.commit()
+        t.join(5)
+        try:
+            assert result == {"second": "conflict"}
+        finally:
+            a.execute("DELETE FROM attendance_sessions WHERE session_id = %s", (sid,))
+            a.commit()
+
+
+def test_analytics_reader_cannot_start_sessions(conn):
+    assert conn.execute(
+        "SELECT has_function_privilege('analytics_reader', "
+        "'start_attendance_session(integer, integer, integer)', 'EXECUTE') AS ok"
+    ).fetchone()["ok"] is False
 
 
 # --- close_attendance_session ---------------------------------------------------
