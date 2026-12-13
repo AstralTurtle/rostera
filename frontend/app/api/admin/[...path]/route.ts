@@ -23,11 +23,31 @@ async function proxy(request: NextRequest) {
     );
   }
 
-  const path = request.nextUrl.pathname
-    .replace("/api/admin/", "")
-    .split("/")
-    .map(decodeURIComponent)
-    .join("/");
+  let path: string;
+  try {
+    const encodedPath = request.nextUrl.pathname.replace(/^\/api\/admin\//, "");
+    path = decodeURIComponent(encodedPath);
+  } catch {
+    return NextResponse.json(
+      { detail: "Endpoint not allowed" },
+      { status: 404 },
+    );
+  }
+
+  const pathSegments = path.split("/");
+  const hasUnsafePathSegment =
+    path.includes("\\") ||
+    path.includes("%") ||
+    pathSegments.some(
+      (segment) => segment === "" || segment === "." || segment === "..",
+    );
+
+  if (hasUnsafePathSegment) {
+    return NextResponse.json(
+      { detail: "Endpoint not allowed" },
+      { status: 404 },
+    );
+  }
 
   const allowed = ALLOWED_PATHS.some(
     (base) => path === base || path.startsWith(`${base}/`),
