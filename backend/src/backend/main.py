@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -10,6 +11,8 @@ from backend.routers import auth, faculty, health, locations, sessions
 from backend.services.analytics_access import analytics_enabled, sync_analytics_access
 from backend.services.licensing_client import verify_license
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -18,17 +21,34 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not settings.database_url:
         raise RuntimeError("DATABASE_URL is not set")
 
-    if not settings.license_key:
-        raise RuntimeError("ROSTERA_LICENSE_KEY is not set")
+    if settings.license_skip:
+        if settings.app_env != "development":
+            raise RuntimeError(
+                "ROSTERA_LICENSE_SKIP is only allowed when APP_ENV=development"
+            )
 
-    license_result = await verify_license(settings.license_key)
+        logger.warning(
+            "License verification is SKIPPED. "
+            "This mode is for local development only."
+        )
+        app.state.license = {
+            "valid": True,
+            "mode": "development-bypass",
+            "add_ons": ["analytics"],
+        }
+    else:
+        if not settings.license_key:
+            raise RuntimeError("ROSTERA_LICENSE_KEY is not set")
 
-    if not license_result.get("valid"):
-        reason = license_result.get("reason", "unknown")
-        raise RuntimeError(f"Rostera license verification failed: {reason}")
+        license_result = await verify_license(settings.license_key)
 
-    app.state.license = license_result
-    app.state.analytics_enabled = analytics_enabled(license_result)
+        if not license_result.get("valid"):
+            reason = license_result.get("reason", "unknown")
+            raise RuntimeError(f"Rostera license verification failed: {reason}")
+
+        app.state.license = license_result
+
+    app.state.analytics_enabled = analytics_enabled(app.state.license)
 
     async with lifespan(app):
         with app.state.pool.connection() as conn:
