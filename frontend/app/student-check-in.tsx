@@ -4,8 +4,15 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/faculty";
 import { CodeTimer } from "./code-timer";
+import { getPosition } from "./session-action"
 
 type CheckInResult = { attendance_status: string; flag_reason: string | null };
+
+const flagReasonMessages: Partial<Record<string, string>> = {
+  outside_geofence: "Your location was outside the attendance area.",
+  student_location_unavailable: "Your device could not provide a location.",
+  instructor_location_unavailable: "The instructor's location was unavailable.",
+};
 
 export function StudentCheckIn({ classId, sessionId }: { classId: number; sessionId: number }) {
   const [code, setCode] = useState("");
@@ -68,12 +75,17 @@ export function StudentCheckIn({ classId, sessionId }: { classId: number; sessio
     setPending(true);
     setError("");
     try {
+      const position = await getPosition();
+      const body = {
+        code: code.trim(),
+        ...("coords" in position ? { location: position.coords } : {})
+      };
       const result = await api<CheckInResult>(`/classes/${classId}/sessions/${sessionId}/check-in`, {
         method: "POST",
-        body: JSON.stringify({ code: code.trim() }),
+        body: JSON.stringify(body),
       });
       setOutcome(result.attendance_status === "flagged"
-        ? `You're checked in. Your attendance was flagged: ${result.flag_reason ?? "Reason unavailable."}`
+        ? `You're checked in. Your attendance was flagged. ${flagReasonMessages[result.flag_reason ?? ""] ?? "The reason is unavailable."}`
         : "You're checked in.");
     } catch (e: unknown) {
       const detail = e instanceof ApiError ? e.message : "";
