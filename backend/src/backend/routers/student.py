@@ -6,6 +6,9 @@ from datetime import datetime
 from backend.auth import CurrentUserDep, ClassMember, require_class_role
 from backend.db import Conn
 from backend.helpers.codes import code_status, current_code_expiry
+from backend.helpers.geofence import geofence_flag
+from backend.helpers.locations import Location
+from backend.routers.locations import LocationIn
 
 router = APIRouter(tags=["student"])
 
@@ -37,6 +40,7 @@ StudentDep = Annotated[ClassMember, Depends(require_class_role("student"))]
 
 class CheckInRequest(BaseModel):
     code: str
+    location: LocationIn | None = None
 
 
 class CheckInResult(BaseModel):
@@ -68,20 +72,43 @@ def check_in(session_id: int, body: CheckInRequest, member: StudentDep, conn: Co
     if session["session_status"] != "open":
         raise HTTPException(409, detail="session_closed")
 
+    existing = conn.execute(
+        """
+        SELECT 1 FROM attendance_records
+        WHERE session_id = %s AND user_id = %s
+        AND attendance_status IN ('present', 'flagged')
+        """,
+        (session_id, member.user.user_id),
+    ).fetchone()
+
+    if existing is not None:
+        raise HTTPException(409, detail="already_checked_in")
     result = code_status(str(session_id), body.code)
     if result == "wrong":
         raise HTTPException(422, detail="wrong_code")
     if result == "expired":
         raise HTTPException(422, detail="expired_code")
 
+    student_location = None
+    if body.location is not None:
+        student_location = Location(
+            latitude=body.location.latitude,
+            longitude=body.location.longitude,
+            accuracy=body.location.accuracy,
+        )
+
+    flag_reason = geofence_flag(str(session_id), student_location)
+    attendance_status = "present" if flag_reason is None else "flagged"
+
     record = conn.execute(
         """
-        INSERT INTO attendance_records(session_id, user_id, attendance_status, verified_at)
-        VALUES (%s, %s, 'present', now())
+        INSERT INTO attendance_records
+            (session_id, user_id, attendance_status, flag_reason, verified_at)
+        VALUES (%s, %s, %s, %s, now())
         ON CONFLICT (session_id, user_id) DO NOTHING
         RETURNING attendance_status, flag_reason
         """,
-        (session_id, member.user.user_id),
+        (session_id, member.user.user_id, attendance_status, flag_reason),
     ).fetchone()
 
     if record is None:
