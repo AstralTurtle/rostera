@@ -122,10 +122,16 @@ services:
         NEXT_PUBLIC_INSTITUTION_LOGO_URL: ${NEXT_PUBLIC_INSTITUTION_LOGO_URL:-}
         # The published Tableau dashboard (#11). Empty hides the Analytics link.
         NEXT_PUBLIC_ANALYTICS_URL: ${NEXT_PUBLIC_ANALYTICS_URL:-}
+    environment:
+      LICENSING_API_URL: http://licensing-api:8001
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_started
+      licensing-api:
+        condition: service_healthy
+        required: false
 
 volumes:
   pgdata:

@@ -6,3 +6,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Tableau lock and backup files (created while a workbook is open)
+*.twbr
+~*.twb
+*.hyper
