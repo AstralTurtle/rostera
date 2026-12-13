@@ -69,10 +69,11 @@ jobs:
 
       - name: Wait for application
         run: |
-          curl --fail --retry 40 --retry-delay 2 --retry-connrefused \
+          curl --fail --retry 40 --retry-delay 2 --retry-connrefused --retry-all-errors \
             http://localhost:8000/openapi.json -o /dev/null
-          curl --fail --retry 40 --retry-delay 2 --retry-connrefused \
+          curl --fail --retry 40 --retry-delay 2 --retry-connrefused --retry-all-errors \
             http://localhost:3000/login -o /dev/null
+
 
       - name: Run Playwright tests
         working-directory: frontend
@@ -80,7 +81,10 @@ jobs:
 
       - name: Show Docker logs on failure
         if: failure()
-        run: docker compose -p rostera-ci logs --no-color --tail=100
+        run: |
+          docker compose -p rostera-ci ps -a
+          docker compose -p rostera-ci logs --no-color --tail=200 backend frontend licensing-api
+
 
       - name: Stop test environment
         if: always()
