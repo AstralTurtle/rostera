@@ -1,0 +1,14 @@
+{$APP_HOST} {
+	# The backend, under /api with the prefix stripped: /api/auth/login
+	# reaches the backend as /auth/login. The frontend's NEXT_PUBLIC_API_URL
+	# is https://{$APP_HOST}/api, so the browser stays on one origin.
+	# This also keeps the frontend's own /api/admin/* (the licensing admin UI)
+	# unreachable here: it belongs on the licensing VM, not a school's install.
+	handle_path /api/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
