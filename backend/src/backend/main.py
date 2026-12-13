@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.config import get_settings
 from backend.db import lifespan
 from backend.routers import auth, faculty, health, locations, sessions
+from backend.services.analytics_access import analytics_enabled, sync_analytics_access
 from backend.services.licensing_client import verify_license
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,7 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.license = {
             "valid": True,
             "mode": "development-bypass",
+            "add_ons": ["analytics"],
         }
     else:
         if not settings.license_key:
@@ -46,7 +48,11 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         app.state.license = license_result
 
+    app.state.analytics_enabled = analytics_enabled(app.state.license)
+
     async with lifespan(app):
+        with app.state.pool.connection() as conn:
+            sync_analytics_access(conn, app.state.analytics_enabled)
         yield
 
 
