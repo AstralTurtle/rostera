@@ -42,6 +42,7 @@ jobs:
               NEXT_PUBLIC_ACCENT_COLOR=${{ vars.NEXT_PUBLIC_ACCENT_COLOR }}
               NEXT_PUBLIC_INSTITUTION_NAME=${{ vars.NEXT_PUBLIC_INSTITUTION_NAME }}
               NEXT_PUBLIC_INSTITUTION_LOGO_URL=${{ vars.NEXT_PUBLIC_INSTITUTION_LOGO_URL }}
+              NEXT_PUBLIC_ANALYTICS_URL=${{ vars.NEXT_PUBLIC_ANALYTICS_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
