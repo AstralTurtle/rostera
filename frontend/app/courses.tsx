@@ -1,6 +1,6 @@
 "use client";
 
-// Faculty home: one card per class the user teaches, always all of them.
+// The teaching half of the home page: one card per class the user teaches.
 // Classes with an open session are grouped first under "In session". The title
 // opens the course page; the button starts (or reopens) the attendance session.
 // GET /faculty/classes (backend/src/backend/routers/faculty.py).
@@ -11,6 +11,7 @@ import { api, ApiError, useHasToken } from "@/lib/api";
 import { SessionAction } from "./session-action";
 import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
 
+/** The classes you teach. */
 export function Courses() {
   const [classes, setClasses] = useState<FacultyClass[] | null>(null);
   const [error, setError] = useState("");
@@ -48,23 +49,24 @@ export function Courses() {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>Couldn&apos;t load your courses: {error}</p>
-        <button type="button" onClick={reload} className="rounded border px-3 py-1.5 text-sm">
+        <button type="button" onClick={reload} className="btn btn-sm">
           Try again
         </button>
       </div>
     );
   }
   if (classes === null) return <p role="status">Loading your courses…</p>;
-  if (classes.length === 0) return <p role="status">You don&apos;t teach any courses.</p>;
+  // Students have none; their classes come from StudentCourses below.
+  if (classes.length === 0) return null;
 
   const inSession = classes.filter((c) => c.open_session_id !== null);
   const rest = classes.filter((c) => c.open_session_id === null);
 
   return (
     <div className="flex flex-col gap-8">
-      {inSession.length > 0 && <CourseSection heading="In session" courses={inSession} live />}
+      {inSession.length > 0 && <CourseSection heading="Teaching · In session" courses={inSession} live />}
       {rest.length > 0 && (
-        <CourseSection heading={inSession.length > 0 ? "Not in session" : "All courses"} courses={rest} />
+        <CourseSection heading={inSession.length > 0 ? "Teaching · Not in session" : "Teaching"} courses={rest} />
       )}
     </div>
   );
@@ -79,10 +81,17 @@ function CourseSection({
   courses: FacultyClass[];
   live?: boolean;
 }) {
+  // Heading row is one cell tall; cards are 4 cells tall with a one-cell
+  // gutter, so every card edge sits on the page grid.
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">{heading}</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section className="flex flex-col">
+      <div className="flex h-16 items-start">
+        <h2 className="tag h-8">
+          {live && <span aria-hidden className="live-dot" />}
+          {heading}
+        </h2>
+      </div>
+      <ul className="grid gap-16 md:grid-cols-2 xl:grid-cols-3">
         {courses.map((c) => (
           <CourseCard key={c.class_id} course={c} featured={live} />
         ))}
@@ -95,23 +104,19 @@ function CourseCard({ course, featured }: { course: FacultyClass; featured: bool
   const { code, title } = splitName(course.class_name);
 
   return (
-    <li
-      className={`flex flex-col gap-4 rounded-xl border p-5 ${
-        featured
-          ? "border-accent bg-accent/5"
-          : "border-black/15 bg-black/[0.02] dark:border-white/20 dark:bg-white/[0.03]"
-      }`}
-    >
-      <div className="flex flex-col gap-1">
-        {code && <p className="text-sm font-semibold text-accent">{code}</p>}
-        <h3 className="text-xl font-bold leading-tight">
+    <li className="card flex min-h-64 flex-col">
+      <div className={`card-bar h-12 ${featured ? "bg-accent text-accent-foreground" : ""}`}>
+        <span>{code ?? "Course"}</span>
+        <span>Section {course.section}</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <h3 className="font-display text-2xl leading-tight font-black">
           <Link href={`/classes/${course.class_id}`} className="hover:underline">
             {title}
           </Link>
         </h3>
-        <p className="text-sm opacity-70">Section {course.section}</p>
+        <SessionAction course={course} featured={featured} />
       </div>
-      <SessionAction course={course} featured={featured} />
     </li>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "./logo";
 import { LogoutButton } from "./logout-button";
 import { UserName } from "./user-name";
 
@@ -9,6 +11,12 @@ type SiteHeaderProps = {
   institutionLogo?: string;
 };
 
+// Exactly one grid cell (64px) tall. The bottom rule is a shadow rather than a
+// border, so it lands on the page grid's first horizontal line instead of
+// pushing everything below it 1px off the grid.
+//
+// Always the school's name (and logo, if set), signed in or not: the login
+// page is the first thing a school's students see.
 export function SiteHeader({
   institutionName,
   institutionLogo,
@@ -21,23 +29,23 @@ export function SiteHeader({
   }
 
   return (
-    <header className="flex items-center gap-3 border-b border-black/10 px-6 py-4 dark:border-white/15">
-      {institutionLogo && (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={institutionLogo} alt="" className="h-8 w-auto" />
-          <span
-            aria-hidden
-            className="h-6 w-px bg-black/20 dark:bg-white/25"
-          />
-        </>
-      )}
+    <header className="relative z-10 h-16 bg-background shadow-[0_1px_0_0_var(--foreground)]">
+      <div className="shell flex h-full items-center gap-4">
+        <Link href="/" className="flex min-w-0 items-center gap-3 hover:opacity-70">
+          {institutionLogo && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={institutionLogo} alt="" className="h-8 w-auto" />
+              <span aria-hidden className="h-6 w-0.5 bg-foreground" />
+            </>
+          )}
+          <Logo name={institutionName} />
+        </Link>
 
-      <span className="text-lg font-semibold">{institutionName}</span>
-
-      <div className="ml-auto flex items-center gap-3">
-        <UserName />
-        <LogoutButton />
+        <div className="ml-auto flex shrink-0 items-center gap-4">
+          <UserName />
+          <LogoutButton />
+        </div>
       </div>
     </header>
   );

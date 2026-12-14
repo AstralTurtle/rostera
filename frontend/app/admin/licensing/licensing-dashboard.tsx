@@ -154,7 +154,7 @@ export function LicensingDashboard() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-6 py-12">
+      <div className="shell py-16">
         <p className="text-sm text-foreground/60">
           Loading licensing dashboard…
         </p>
@@ -163,13 +163,13 @@ export function LicensingDashboard() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-10">
+    <div className="shell flex flex-col gap-16 py-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-foreground/60">
+          <p className="tag h-8">
             ROSTERA PLATFORM
           </p>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="display mt-4 text-4xl sm:text-5xl">
             Licensing dashboard
           </h1>
           <p className="mt-2 text-sm text-foreground/60">
@@ -185,7 +185,7 @@ export function LicensingDashboard() {
           )}
           <button
             onClick={logout}
-            className="rounded-xl border border-black/15 px-4 py-2 text-sm font-semibold hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/5"
+            className="btn btn-dark btn-sm"
           >
             Sign out
           </button>
@@ -195,31 +195,33 @@ export function LicensingDashboard() {
       {error && (
         <p
           role="alert"
-          className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-600 dark:text-red-400"
+          className="field-error"
         >
           {error}
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* Widths in whole grid cells with one-cell gutters, so the
+          stat cards' edges stay on the page grid at every width. */}
+      <div className="grid gap-16 md:grid-cols-3 lg:grid-cols-[256px_320px_256px] xl:grid-cols-3">
         {[
-          { label: "Institutions", value: institutions.length },
-          { label: "Available plans", value: plans.length },
-          { label: "Subscriptions", value: subscriptions.length },
+          { label: "Institutions", value: institutions.length, fill: "bg-pink" },
+          { label: "Available plans", value: plans.length, fill: "bg-yellow" },
+          { label: "Subscriptions", value: subscriptions.length, fill: "bg-mint" },
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-2xl border border-black/10 p-5 dark:border-white/15"
+            className={`card p-5 ${item.fill}`}
           >
-            <p className="text-sm text-foreground/60">{item.label}</p>
-            <p className="mt-2 text-3xl font-bold">{item.value}</p>
+            <p className="font-mono text-sm uppercase">{item.label}</p>
+            <p className="mt-2 font-display text-4xl font-black">{item.value}</p>
           </div>
         ))}
       </div>
 
-      <section className="flex flex-col gap-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+      <section className="flex flex-col gap-5 card p-6">
         <div>
-          <h2 className="text-xl font-semibold">Institution details</h2>
+          <h2 className="display text-2xl">Institution details</h2>
           <p className="mt-1 text-sm text-foreground/60">
             Select an institution to view its licensing information.
           </p>
@@ -236,7 +238,7 @@ export function LicensingDashboard() {
               );
               setSelectedInstitution(institution ?? null);
             }}
-            className="h-12 rounded-xl border border-black/15 bg-transparent px-4 dark:border-white/20"
+            className="field"
           >
             {institutions.length === 0 && (
               <option value="">No institutions available</option>
@@ -272,12 +274,12 @@ export function LicensingDashboard() {
               <p className="text-sm text-foreground/60">License key</p>
               {licenseKey ? (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <code className="break-all rounded-lg bg-black/5 px-3 py-2 text-sm dark:bg-white/10">
+                  <code className="break-all border border-foreground bg-yellow px-3 py-2 font-mono text-sm">
                     {licenseKey}
                   </code>
                   <button
                     onClick={() => navigator.clipboard.writeText(licenseKey)}
-                    className="rounded-lg border border-black/15 px-3 py-2 text-sm font-semibold hover:bg-black/5 dark:border-white/20"
+                    className="btn btn-sm"
                   >
                     Copy key
                   </button>
@@ -296,9 +298,9 @@ export function LicensingDashboard() {
         )}
       </section>
 
-      <section className="flex flex-col gap-5 rounded-2xl border border-black/10 p-6 dark:border-white/15">
+      <section className="flex flex-col gap-5 card p-6">
         <div>
-          <h2 className="text-xl font-semibold">Subscription details</h2>
+          <h2 className="display text-2xl">Subscription details</h2>
           <p className="mt-1 text-sm text-foreground/60">
             Plans, pricing, instance limits, and subscription periods.
           </p>
@@ -308,7 +310,7 @@ export function LicensingDashboard() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 dark:border-white/15">
+                <tr className="border-b-2 border-foreground font-mono text-xs uppercase">
                   <th className="py-3 pr-4">Plan</th>
                   <th className="py-3 pr-4">Annual fee</th>
                   <th className="py-3 pr-4">Max instances</th>
@@ -326,7 +328,7 @@ export function LicensingDashboard() {
                   return (
                     <tr
                       key={subscription.subscription_id}
-                      className="border-b border-black/5 last:border-0 dark:border-white/10"
+                      className="border-b border-foreground/20 last:border-0"
                     >
                       <td className="py-4 pr-4 font-semibold">
                         {subscription.plan_name}
@@ -359,18 +361,18 @@ export function LicensingDashboard() {
         )}
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-black/10 p-6 dark:border-white/15">
-        <h2 className="text-xl font-semibold">Available plans</h2>
+      <section className="flex flex-col gap-4 card p-6">
+        <h2 className="display text-2xl">Available plans</h2>
 
         {plans.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {plans.map((plan) => (
               <div
                 key={plan.plan_id}
-                className="rounded-xl border border-black/10 p-4 dark:border-white/15"
+                className="border-2 border-foreground bg-background p-4"
               >
-                <h3 className="font-semibold">{plan.plan_name}</h3>
-                <p className="mt-3 text-2xl font-bold">
+                <h3 className="font-display text-xl font-black">{plan.plan_name}</h3>
+                <p className="mt-3 font-display text-3xl font-black">
                   {formatCurrency(plan.annual_fee)}
                   <span className="text-sm font-normal text-foreground/60">
                     {" "}
