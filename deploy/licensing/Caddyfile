@@ -5,9 +5,11 @@
 		reverse_proxy licensing-api:8001
 	}
 
-	# Everything else is the admin UI. Its /api/admin/* routes proxy to the
-	# licensing API over the compose network, so /licensing/* is never public.
-	redir / /admin/login 302
+	# Everything else is the frontend: the landing page (app/welcome) at "/",
+	# whose Sign in goes to the admin UI. The admin UI's /api/admin/* routes
+	# proxy to the licensing API over the compose network, so /licensing/* is
+	# never public.
+	redir / /welcome 302
 
 	handle {
 		reverse_proxy frontend:3000
