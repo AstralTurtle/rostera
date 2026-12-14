@@ -8,9 +8,8 @@ import { HomeLogoLink, Replayable } from "./landing-replay";
 // "/" here, and "Sign in" goes to the licensing admin login. School sites
 // redirect /welcome away, so their users never see it.
 //
-// Its look (outlines, hard shadows, the 64px page grid) is scoped to this
-// page: see `.landing` in globals.css and ./layout.tsx. The rest of the app
-// keeps its own styles.
+// It shares the app's look (globals.css) but always uses Rostera's own
+// colors: see `.landing` in globals.css and ./layout.tsx.
 //
 // Layout follows the page grid: everything sits in `.shell`, an odd number of
 // 64px cells wide, so the outer edges of every row land on grid lines. Card

@@ -1,16 +1,13 @@
 "use client";
 
-// A ring that drains as the attendance code runs out, with the seconds left.
+// A bar that drains as the attendance code runs out, with the time left.
 // The remaining time is an estimate: it compares the server's expires_at with
 // this browser's clock.
 
 import { useSyncExternalStore } from "react";
 
-/** Matches CODE_TTL in backend/src/backend/helpers/codes.py; only scales the ring. */
+/** Matches CODE_TTL in backend/src/backend/helpers/codes.py; only scales the bar. */
 const CODE_LIFETIME_MS = 30_000;
-
-const RADIUS = 26;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 function subscribeToSeconds(onTick: () => void) {
   const id = setInterval(onTick, 1000);
@@ -33,29 +30,17 @@ export function CodeTimer({ expiresAt }: { expiresAt: number }) {
   const fraction = Math.min(1, remainingMs / CODE_LIFETIME_MS);
 
   return (
-    <div role="timer" className="flex items-center gap-3">
-      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden>
-        <circle cx="32" cy="32" r={RADIUS} fill="none" strokeWidth="6" className="stroke-black/10 dark:stroke-white/15" />
-        <circle
-          cx="32"
-          cy="32"
-          r={RADIUS}
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap="round"
-          className="stroke-accent transition-[stroke-dashoffset] duration-1000 ease-linear"
-          strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
-          transform="rotate(-90 32 32)"
+    <div role="timer" className="flex flex-col gap-2 bg-foreground px-4 py-3 text-background">
+      <div className="flex items-baseline justify-between font-mono">
+        <span className="text-xs uppercase opacity-70">Expires in</span>
+        <span className="text-2xl font-bold tabular-nums">0:{String(seconds).padStart(2, "0")}</span>
+      </div>
+      <div aria-hidden className="h-2 w-full bg-background/20">
+        <div
+          className="h-full bg-accent transition-[width] duration-1000 ease-linear"
+          style={{ width: `${fraction * 100}%` }}
         />
-        <text x="32" y="37" textAnchor="middle" className="fill-current text-base font-semibold">
-          {seconds}
-        </text>
-      </svg>
-      <p className="text-sm opacity-70">
-        Expires in
-        <br />0:{String(seconds).padStart(2, "0")}
-      </p>
+      </div>
     </div>
   );
 }
