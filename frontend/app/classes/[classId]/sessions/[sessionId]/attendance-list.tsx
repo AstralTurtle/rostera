@@ -12,6 +12,14 @@ const BADGES: Record<AttendanceStatus, { label: string; className: string }> = {
   absent: { label: "Absent", className: "bg-pink" },
 };
 
+// The flag_reason codes saved by the geofence check (backend/helpers/geofence.py).
+// An unknown code is shown as is.
+const FLAG_REASONS: Partial<Record<string, string>> = {
+  outside_geofence: "Too far from the classroom",
+  student_location_unavailable: "No location from the student's device",
+  instructor_location_unavailable: "No instructor location recorded",
+};
+
 export function StatusBadge({ status }: { status: AttendanceStatus }) {
   const { label, className } = BADGES[status];
   return <span className={`badge ${className}`}>{label}</span>;
@@ -60,7 +68,9 @@ export function AttendanceList({ view }: { view: SessionView }) {
                 </div>
                 <span className="truncate text-xs opacity-60">{s.email}</span>
                 {s.flag_reason && (
-                  <span className="w-fit bg-yellow px-1.5 text-sm">{s.flag_reason}</span>
+                  <span className="w-fit bg-yellow px-1.5 text-sm">
+                    {FLAG_REASONS[s.flag_reason] ?? s.flag_reason}
+                  </span>
                 )}
               </div>
               <span className="shrink-0 font-mono text-sm tabular-nums">
