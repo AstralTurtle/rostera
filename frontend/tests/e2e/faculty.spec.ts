@@ -24,7 +24,7 @@ test('Faculty can log in and view courses', async ({ page }) => {
 test('Faculty can start and close an attendance session', async ({ page, context }) => {
     // Use a simulated location for testing
     await context.grantPermissions(['geolocation'], {
-      origin: 'http://localhost:3000',
+      origin: process.env.E2E_BASE_URL ?? 'http://localhost:3001',
     });
 
     await context.setGeolocation({
