@@ -68,20 +68,20 @@ export function RecordLocation({
   if (recorded !== false) return null;
 
   return (
-    <div className="flex flex-col gap-2 border-t border-accent/30 pt-3">
-      <p className="text-sm opacity-70">
+    <div className="flex flex-col gap-3 border-t-2 border-foreground pt-4">
+      <p className="text-sm">
         Location wasn&apos;t recorded, so there&apos;s no geofence for this session.
       </p>
       <button
         type="button"
         onClick={record}
         disabled={busy}
-        className="rounded-md border border-black/25 px-4 py-2 text-sm font-semibold disabled:opacity-60 dark:border-white/30"
+        className="btn btn-sm"
       >
         {busy ? "Recording…" : "Record location"}
       </button>
       {error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="field-error">
           {error}
         </p>
       )}
