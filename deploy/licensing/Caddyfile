@@ -1,4 +1,6 @@
-{$LICENSING_HOST} {
+# LICENSING_HOST_ALT is an optional second hostname (same VM) for networks that
+# filter the primary one; compose defaults it to the Azure DNS name.
+{$LICENSING_HOST}, {$LICENSING_HOST_ALT:localhost} {
 	# The one endpoint the demo backend calls, once, when it starts.
 	# Guarded by LICENSING_SERVICE_TOKEN inside the API.
 	handle /internal/licenses/verify {
