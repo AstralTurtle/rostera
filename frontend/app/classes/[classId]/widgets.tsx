@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage, type FacultyClass, type Role } from "@/lib/faculty";
 import { SessionAction } from "@/app/session-action";
+import { StudentCourses } from "@/app/student-courses";
 
 type Widget = ComponentType<{ classId: number }>;
 
@@ -106,5 +107,5 @@ function AnalyticsWidget() {
 export const WIDGETS: Record<Role, Widget[]> = {
   instructor: [AttendanceSessionWidget, AnalyticsWidget],
   ta: [AttendanceSessionWidget, AnalyticsWidget],
-  student: [],
+  student: [StudentCourses],
 };
