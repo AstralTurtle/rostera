@@ -35,7 +35,7 @@ vars for `npm run build`). All are optional.
 
 | Variable | Default | Used for |
 |---|---|---|
-| `NEXT_PUBLIC_ACCENT_COLOR` | `#4f46e5` | Buttons and accents (`bg-accent`, `text-accent`). White text sits on it, so pick a dark enough color. |
+| `NEXT_PUBLIC_ACCENT_COLOR` | orange (`#ff6a13`) | The school's color for main buttons, focus rings and the live dot (`--primary`, `bg-primary`). Text on it switches to black or white automatically for a hex color. |
 | `NEXT_PUBLIC_INSTITUTION_NAME` | `Rostera` | Header text, shown beside the logo |
 | `NEXT_PUBLIC_INSTITUTION_LOGO_URL` | none | Header logo, shown before the name |
 

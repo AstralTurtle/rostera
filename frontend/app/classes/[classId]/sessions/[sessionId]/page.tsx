@@ -99,16 +99,18 @@ export default function SessionPage({
   }, [code, isOpen]);
 
   const back = (
-    <Link href={`/classes/${classId}`} className="text-sm text-accent">
-      ← Course
-    </Link>
+    <div className="flex h-16 items-center">
+      <Link href={`/classes/${classId}`} className="btn btn-sm">
+        ← Course
+      </Link>
+    </div>
   );
   const error = session.error ?? pageError;
 
-  if (hasToken === null) return <p className="px-6 py-10" role="status">Loading…</p>;
+  if (hasToken === null) return <p className="shell py-16" role="status">Loading…</p>;
   if (!hasToken || error?.status === 401) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-10">
+      <div className="shell flex flex-col gap-4 pb-16">
         {back}
         <p role="status">Sign in to see this session.</p>
       </div>
@@ -116,9 +118,9 @@ export default function SessionPage({
   }
   if (error) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-10">
+      <div className="shell flex flex-col gap-4 pb-16">
         {back}
-        <p role="alert">
+        <p role="alert" className="field-error">
           {error.status === 404 || error.status === 403
             ? "Session not found."
             : `Couldn't load this session: ${error.message}`}
@@ -126,28 +128,25 @@ export default function SessionPage({
       </div>
     );
   }
-  if (view === null) return <p className="px-6 py-10" role="status">Loading session…</p>;
+  if (view === null) return <p className="shell py-16" role="status">Loading session…</p>;
 
   const name = course ? splitName(course.class_name) : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
+    <div className="shell flex flex-col gap-16 pb-32">
       {back}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold">
-          {name?.code ? `${name.code} · ` : ""}
-          {name?.title ?? "Session"} · Session {sessionId}
-        </h1>
-        {isOpen ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">
-            <span aria-hidden className="size-2 rounded-full bg-green-600" />
-            Open
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/10 px-3 py-1 text-sm font-semibold dark:bg-white/15">
-            Closed
-          </span>
-        )}
+      {/* Two cells tall, so the panels below start on a grid line. */}
+      <div className="flex min-h-32 flex-wrap items-end gap-x-6 gap-y-4">
+        <div className="flex flex-col gap-4">
+          <p className={`tag h-8 ${isOpen ? "bg-accent text-accent-foreground" : ""}`}>
+            {isOpen && <span aria-hidden className="live-dot" />}
+            Session {sessionId} · {isOpen ? "Open" : "Closed"}
+          </p>
+          <h1 className="display text-4xl sm:text-5xl">
+            {name?.code ? `${name.code} · ` : ""}
+            {name?.title ?? "Session"}
+          </h1>
+        </div>
         {isOpen && (
           <div className="ml-auto">
             <CloseSession
@@ -161,24 +160,43 @@ export default function SessionPage({
         )}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[18rem_1fr]">
+      {/* Left panel 5 cells (6 on wide screens), one-cell gutter, list fills the rest. */}
+      <div className="grid gap-16 lg:grid-cols-[320px_1fr] xl:grid-cols-[384px_1fr]">
         {isOpen ? (
-          <section className="flex flex-col gap-2 self-start rounded-xl border border-accent bg-accent/5 p-5">
-            <h2 className="text-sm opacity-70">Temporary code</h2>
-            {code ? (
-              <>
-                <p className="font-mono text-4xl font-bold tracking-wider text-accent">{code.code}</p>
-                <CodeTimer expiresAt={code.expiresAt} />
-              </>
-            ) : (
-              <p role="status">Loading code…</p>
-            )}
-            <RecordLocation
-              classId={classId}
-              sessionId={sessionId}
-              initiallyRecorded={located ? null : false}
-              checkKey={code?.expiresAt}
-            />
+          <section className="card flex flex-col self-start">
+            <div className="card-bar h-12">
+              <h2>Temporary code</h2>
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="live-dot" />
+                Live
+              </span>
+            </div>
+            <div className="flex flex-col gap-5 p-5">
+              {code ? (
+                <>
+                  <p className="sr-only">{code.code}</p>
+                  <div aria-hidden className="grid grid-cols-6 gap-1.5">
+                    {code.code.split("").map((ch, i) => (
+                      <span
+                        key={i}
+                        className="flex aspect-[3/4] items-center justify-center border-2 border-foreground bg-accent font-display text-3xl font-black text-accent-foreground"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
+                  <CodeTimer expiresAt={code.expiresAt} />
+                </>
+              ) : (
+                <p role="status">Loading code…</p>
+              )}
+              <RecordLocation
+                classId={classId}
+                sessionId={sessionId}
+                initiallyRecorded={located ? null : false}
+                checkKey={code?.expiresAt}
+              />
+            </div>
           </section>
         ) : (
           <Results classId={classId} sessionId={sessionId} view={view} />
@@ -209,34 +227,35 @@ function Results({ classId, sessionId, view }: { classId: string; sessionId: str
   }
 
   return (
-    <section className="flex flex-col gap-4 self-start rounded-xl border border-black/15 p-5 dark:border-white/20">
-      <h2 className="text-lg font-semibold">Results</h2>
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        {[
-          ["Present", count("present")],
-          ["Flagged", count("flagged")],
-          ["Absent", count("absent")],
-        ].map(([label, n]) => (
-          <div key={label} className="rounded-lg bg-black/[0.03] p-2 dark:bg-white/5">
-            <dt className="text-xs opacity-70">{label}</dt>
-            <dd className="text-2xl font-bold tabular-nums">{n}</dd>
-          </div>
-        ))}
-      </dl>
-      {view.closed_at && <p className="text-sm opacity-70">Closed at {formatTime(view.closed_at)}</p>}
-      <button
-        type="button"
-        onClick={download}
-        disabled={busy}
-        className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60"
-      >
-        {busy ? "Downloading…" : "Download CSV"}
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          Couldn&apos;t download the CSV: {error}
-        </p>
-      )}
+    <section className="card flex flex-col self-start">
+      <div className="card-bar h-12">
+        <h2>Results</h2>
+        {view.closed_at && <span>Closed {formatTime(view.closed_at)}</span>}
+      </div>
+      <div className="flex flex-col gap-5 p-5">
+        <dl className="grid grid-cols-3 gap-2 text-center">
+          {(
+            [
+              ["Present", count("present"), "bg-mint"],
+              ["Flagged", count("flagged"), "bg-yellow"],
+              ["Absent", count("absent"), "bg-pink"],
+            ] as const
+          ).map(([label, n, fill]) => (
+            <div key={label} className={`border-2 border-foreground p-2 ${fill}`}>
+              <dt className="font-mono text-xs uppercase">{label}</dt>
+              <dd className="font-display text-3xl font-black tabular-nums">{n}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" onClick={download} disabled={busy} className="btn btn-primary">
+          {busy ? "Downloading…" : "Download CSV"}
+        </button>
+        {error && (
+          <p role="alert" className="field-error">
+            Couldn&apos;t download the CSV: {error}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

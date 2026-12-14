@@ -23,5 +23,5 @@ export function UserName() {
     };
   }, [hasToken]);
 
-  return <span className="text-sm opacity-80">{hasToken ? name : ""}</span>;
+  return <span className="hidden text-sm font-medium sm:inline">{hasToken ? name : ""}</span>;
 }
