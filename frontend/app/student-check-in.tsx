@@ -102,17 +102,17 @@ export function StudentCheckIn({ classId, sessionId }: { classId: number; sessio
     }
   }
 
-  if (outcome) return <p role="status">{outcome}</p>;
+  if (outcome) return <p role="status" className="badge w-fit bg-mint px-4 py-2 text-sm whitespace-normal">{outcome}</p>;
   return (
-    <form onSubmit={submit} className="flex flex-col items-start gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       {expiresAt !== null && <CodeTimer expiresAt={expiresAt} />}
-      <label htmlFor="attendance-code" className="font-semibold">Attendance code</label>
+      <label htmlFor="attendance-code" className="text-sm font-semibold">Attendance code</label>
       <input id="attendance-code" value={code} onChange={(e) => setCode(e.target.value)}
         autoCapitalize="characters" autoComplete="off" spellCheck={false} required disabled={pending}
-        className="w-full rounded border px-3 py-2 font-mono" />
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending || !code.trim()}
-        className="rounded bg-accent px-4 py-2 font-semibold text-white disabled:opacity-50">
+        placeholder="e.g. 9FD9J5"
+        className="field font-mono text-lg tracking-[0.3em] uppercase" />
+      {error && <p role="alert" className="field-error">{error}</p>}
+      <button type="submit" disabled={pending || !code.trim()} className="btn btn-primary">
         {pending ? "Checking in…" : "Check in"}
       </button>
     </form>
