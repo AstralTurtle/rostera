@@ -50,39 +50,39 @@ export function CloseSession({
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="btn btn-danger"
+        className="rounded-md border border-red-600 px-4 py-2 text-sm font-semibold text-red-700 dark:border-red-400 dark:text-red-300"
       >
         Close session
       </button>
       {confirming && (
-        <div className="overlay">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="close-session-title"
             aria-describedby="close-session-body"
-            className="dialog"
+            className="w-full max-w-sm rounded-xl bg-background p-5 shadow-xl"
           >
-            <h2 id="close-session-title" className="display text-2xl">
+            <h2 id="close-session-title" className="text-lg font-semibold">
               Close this session?
             </h2>
-            <p id="close-session-body" className="mt-3 text-sm">
+            <p id="close-session-body" className="mt-2 text-sm opacity-80">
               {notYet === 0
                 ? "Every student has checked in."
                 : `${notYet} ${notYet === 1 ? "student who hasn't" : "students who haven't"} checked in will be marked absent.`}{" "}
               Students can&apos;t check in after this, and it can&apos;t be undone.
             </p>
             {error && (
-              <p role="alert" className="field-error mt-3">
+              <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
                 {error}
               </p>
             )}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
               <button
                 type="button"
                 onClick={close}
                 disabled={busy}
-                className="btn btn-danger"
+                className="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
               >
                 {busy ? "Closing…" : "Close session"}
               </button>
@@ -91,7 +91,7 @@ export function CloseSession({
                 autoFocus
                 onClick={() => setConfirming(false)}
                 disabled={busy}
-                className="btn"
+                className="rounded-md border border-black/25 px-4 py-2 text-sm font-semibold dark:border-white/30"
               >
                 Cancel
               </button>

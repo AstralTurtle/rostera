@@ -28,9 +28,9 @@ export function StudentCourses({ classId }: { classId?: number }) {
   if (!hasToken) return null;
   if (error) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="field-error">Couldn&apos;t load your classes: {error}</p>
-        <button type="button" className="btn btn-sm" onClick={() => {
+      <div role="alert">
+        <p>Couldn&apos;t load your classes: {error}</p>
+        <button type="button" className="text-accent underline" onClick={() => {
           setError("");
           setAttempt((n) => n + 1);
         }}>Try again</button>
@@ -39,69 +39,36 @@ export function StudentCourses({ classId }: { classId?: number }) {
   }
   if (!classes) return <p role="status">Loading your classes…</p>;
 
-  // Course page widget: the check-in form for this class's open session.
   if (classId !== undefined) {
     const course = classes.find((c) => c.class_id === classId);
-    const open = course?.open_session_id != null;
     return (
-      <section className="card flex min-h-64 flex-col">
-        <div className={`card-bar h-12 ${open ? "bg-accent text-accent-foreground" : ""}`}>
-          <h2>Attendance</h2>
-          {open ? (
-            <span className="flex items-center gap-2">
-              <span aria-hidden className="live-dot" />
-              Open
-            </span>
-          ) : (
-            <span>Closed</span>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col gap-4 p-5">
-          <h3 className="font-display text-2xl font-black">Check in</h3>
-          {course?.open_session_id != null ? (
-            <StudentCheckIn key={course.open_session_id} classId={classId} sessionId={course.open_session_id} />
-          ) : <p>No open attendance session.</p>}
-        </div>
+      <section className="flex flex-col gap-4 rounded-xl border p-5">
+        <h2 className="text-xl font-bold">Attendance</h2>
+        {course?.open_session_id != null ? (
+          <StudentCheckIn key={course.open_session_id} classId={classId} sessionId={course.open_session_id} />
+        ) : <p>No open attendance session.</p>}
       </section>
     );
   }
 
-  // Home page: one card per class you take. Hidden when you take none (a
-  // professor's home shows only what they teach).
-  if (classes.length === 0) return null;
   return (
-    <section className="flex flex-col">
-      <div className="flex h-16 items-start">
-        <h2 className="tag h-8">Your classes</h2>
-      </div>
-      {/* Same grid as the teaching cards: 4 cells tall, one-cell gutter. */}
-      <ul className="grid gap-16 md:grid-cols-2 xl:grid-cols-3">
+    <section className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold">Your classes</h2>
+      {classes.length === 0 && <p>You aren&apos;t enrolled as a student in any classes.</p>}
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {classes.map((course) => {
           const { code, title } = splitName(course.class_name);
           const open = course.open_session_id !== null;
           const href = `/classes/${course.class_id}`;
           return (
-            <li key={course.class_id} className="card flex min-h-64 flex-col">
-              <div className={`card-bar h-12 ${open ? "bg-accent text-accent-foreground" : ""}`}>
-                <span>{code ?? "Course"}</span>
-                <span>Section {course.section}</span>
-              </div>
-              <div className="flex flex-1 flex-col gap-4 p-5">
-                <h3 className="font-display text-2xl leading-tight font-black">
-                  <Link href={href} className="hover:underline">{title}</Link>
-                </h3>
-                {open ? (
-                  <div className="mt-auto flex flex-col gap-2">
-                    <p className="flex items-center gap-2 text-sm font-semibold">
-                      <span aria-hidden className="live-dot" />
-                      Open now
-                    </p>
-                    <Link href={href} className="btn btn-primary">Check in</Link>
-                  </div>
-                ) : (
-                  <p className="mt-auto text-sm">No session open.</p>
-                )}
-              </div>
+            <li key={course.class_id} className={`flex flex-col gap-2 rounded-xl border p-5 ${open ? "border-accent bg-accent/5" : "border-black/15 dark:border-white/20"}`}>
+              {code && <p className="text-sm font-semibold text-accent">{code}</p>}
+              <h3 className="text-xl font-bold"><Link href={href} className="hover:underline">{title}</Link></h3>
+              <p className="text-sm opacity-70">Section {course.section}</p>
+              {open && <>
+                <p className="font-semibold">Open now</p>
+                <Link href={href} className="self-start text-accent underline">Check in</Link>
+              </>}
             </li>
           );
         })}

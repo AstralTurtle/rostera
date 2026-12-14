@@ -13,7 +13,7 @@ export function LogoutButton() {
     <button
       type="button"
       onClick={clearToken}
-      className="btn btn-dark btn-sm"
+      className="rounded-md px-3 py-1.5 text-sm hover:bg-black/5 dark:hover:bg-white/10"
     >
       Log out
     </button>
