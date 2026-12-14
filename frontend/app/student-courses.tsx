@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, useHasToken } from "@/lib/api";
 import { errorMessage, splitName, type FacultyClass } from "@/lib/faculty";
+import { POLL_MS } from "@/lib/sessions";
 import { StudentCheckIn } from "./student-check-in";
 
 type StudentClass = Omit<FacultyClass, "role">;
@@ -15,15 +16,55 @@ export function StudentCourses({ classId }: { classId?: number }) {
   const [classes, setClasses] = useState<StudentClass[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  // Bumped to fetch again.
+  const [polls, setPolls] = useState(0);
+  const loaded = useRef(false);
+
+  // The list is polled so a session the instructor starts or closes shows up
+  // without a reload. On the course page polling stops once this class has an
+  // open session: the check-in form takes over from there, and its result
+  // stays on screen after the session closes. Paused while the tab is hidden.
+  const settled = classId !== undefined
+    && classes?.find((c) => c.class_id === classId)?.open_session_id != null;
 
   useEffect(() => {
-    if (!hasToken) return;
+    if (!hasToken || settled) return;
     let stale = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = () => setPolls((n) => n + 1);
+    const onVisible = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", onVisible);
+      poll();
+    };
+    // Wait POLL_MS, then poll now if the tab is visible or as soon as it is.
+    const scheduleNext = () => {
+      timer = setTimeout(() => {
+        if (document.hidden) document.addEventListener("visibilitychange", onVisible);
+        else poll();
+      }, POLL_MS);
+    };
+
     api<StudentClass[]>("/student/classes")
-      .then((rows) => { if (!stale) setClasses(rows); })
-      .catch((e: unknown) => { if (!stale) setError(errorMessage(e)); });
-    return () => { stale = true; };
-  }, [hasToken, attempt]);
+      .then((rows) => {
+        if (stale) return;
+        loaded.current = true;
+        setClasses(rows);
+        scheduleNext();
+      })
+      .catch((e: unknown) => {
+        if (stale) return;
+        // A failed refresh keeps the last list; only the first load shows the error.
+        if (loaded.current) scheduleNext();
+        else setError(errorMessage(e));
+      });
+
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [hasToken, attempt, polls, settled]);
 
   if (!hasToken) return null;
   if (error) {
