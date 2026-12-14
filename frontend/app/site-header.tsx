@@ -15,7 +15,8 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname();
 
-  if (pathname.startsWith("/admin")) {
+  // The admin UI and the landing page (app/welcome) have their own headers.
+  if (pathname.startsWith("/admin") || pathname === "/welcome") {
     return null;
   }
 

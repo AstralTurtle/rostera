@@ -31,3 +31,236 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/*
+ * The landing page (app/welcome): Rostera's own neo-brutalist look. Black 2px
+ * outlines, hard offset shadows, pill buttons, flat pink / yellow / mint /
+ * orange fills on a warm paper background ruled with a 64px grid. Everything
+ * is scoped to `.landing`, so the rest of the app keeps the styles above, and
+ * the page stays light even in dark mode.
+ *
+ * The grid is a layout system: it's centered so a line runs half a cell from
+ * the middle of the screen, `.shell` is always an odd number of cells wide,
+ * and card rows use a one-cell gutter, so edges land on grid lines.
+ */
+@theme inline {
+  --color-page: var(--page);
+  --color-pink: var(--pink);
+  --color-yellow: var(--yellow);
+  --color-mint: var(--mint);
+  --color-orange: var(--orange);
+  --font-display: var(--font-google-sans);
+}
+
+.landing {
+  --cell: 64px;
+  --background: #ffffff;
+  --foreground: #000000;
+  --page: #fbf9f1;
+  --grid-line: rgb(0 0 0 / 0.07);
+  --pink: #f9d4f4;
+  --yellow: #ffe730;
+  --mint: #49ffcb;
+  --orange: #ff6a13;
+  /* Rostera's own colors, whatever NEXT_PUBLIC_ACCENT_COLOR a site sets. */
+  --primary: var(--orange);
+  --primary-foreground: #ffffff;
+  --accent: var(--mint);
+  --accent-foreground: #000000;
+  --shadow: 6px 6px 0 0 var(--foreground);
+
+  color: var(--foreground);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  background-color: var(--page);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: 50% 0;
+}
+.landing ::selection {
+  background: var(--yellow);
+  color: #000;
+}
+html:has(.landing) {
+  scroll-behavior: smooth;
+}
+
+@layer components {
+/* The content column: an odd number of grid cells, centered. */
+.landing .shell {
+  width: calc(100% - 32px);
+  margin-inline: auto;
+}
+@media (min-width: 352px) {
+  .landing .shell { width: calc(var(--cell) * 5); }
+}
+@media (min-width: 480px) {
+  .landing .shell { width: calc(var(--cell) * 7); }
+}
+@media (min-width: 608px) {
+  .landing .shell { width: calc(var(--cell) * 9); }
+}
+@media (min-width: 768px) {
+  .landing .shell { width: calc(var(--cell) * 11); }
+}
+@media (min-width: 1024px) {
+  .landing .shell { width: calc(var(--cell) * 13); }
+}
+@media (min-width: 1280px) {
+  .landing .shell { width: calc(var(--cell) * 17); }
+}
+
+.landing .font-display {
+  font-family: var(--font-google-sans), system-ui, sans-serif;
+  font-variation-settings: "wdth" 112;
+  letter-spacing: -0.02em;
+}
+
+/* Big uppercase headings. */
+.landing .display {
+  font-family: var(--font-google-sans), system-ui, sans-serif;
+  font-variation-settings: "wdth" 112;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+/* Small mono label in a box, e.g. "COURSE", "SESSION · OPEN". */
+.landing .tag {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  padding: 0.2rem 0.6rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Outlined white panel with a hard shadow. */
+.landing .card {
+  position: relative;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  box-shadow: var(--shadow);
+}
+
+/* A card's top bar: mono label left, status right, ruled off below. */
+.landing .card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 2px solid var(--foreground);
+  padding: 0.625rem 1.25rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+}
+
+/* Pill buttons with a hard shadow that presses in. */
+.landing .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border: 2px solid var(--foreground);
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 3px 4px 0 0 var(--foreground);
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+  cursor: pointer;
+}
+.landing .btn:hover:not(:disabled) {
+  transform: translate(1px, 2px);
+  box-shadow: 2px 2px 0 0 var(--foreground);
+}
+.landing .btn:active:not(:disabled) {
+  transform: translate(3px, 4px);
+  box-shadow: 0 0 0 0 var(--foreground);
+}
+.landing .btn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.landing .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.landing .btn-lg {
+  min-height: 3.5rem;
+  padding-inline: 2rem;
+  font-size: 1.0625rem;
+}
+.landing .btn-dark {
+  background: var(--foreground);
+  color: var(--background);
+}
+.landing .btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* The live dot next to "Live" / "Open". */
+.landing .live-dot {
+  height: 0.625rem;
+  width: 0.625rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .live-dot { animation: none; }
+}
+
+/* The page grid on a section of its own, measured from the section's top
+   edge, so its first line meets the section's top border. Same horizontal
+   offset as the body grid. */
+.landing .grid-bg {
+  background-color: var(--page);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: 50% 0;
+}
+
+/* Landing page entrance: fade up, with a per-element delay. */
+.landing .rise {
+  animation: rise 600ms ease-out both;
+}
+.landing .rise-sm {
+  animation: rise-sm 400ms ease-out both;
+}
+.landing .pop {
+  animation: pop 250ms ease-out both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@keyframes rise-sm {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes pop {
+  from { transform: scale(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .rise, .landing .rise-sm, .landing .pop { animation: none; }
+}
+}

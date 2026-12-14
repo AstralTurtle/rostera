@@ -8,6 +8,10 @@
 		reverse_proxy backend:8000
 	}
 
+	# The landing page is Rostera's own, served on the licensing site; a
+	# school's users go to the app instead.
+	redir /welcome / 302
+
 	handle {
 		reverse_proxy frontend:3000
 	}

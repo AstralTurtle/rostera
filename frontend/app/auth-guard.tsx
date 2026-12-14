@@ -27,7 +27,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const onLogin = pathname === LOGIN_PATH;
-  const isAdminPath = pathname.startsWith("/admin");
+  // Public: the licensing admin UI and the landing page (app/welcome).
+  const isAdminPath = pathname.startsWith("/admin") || pathname === "/welcome";
 
   // Show the page only once we know it's the right one, so a logged-out user
   // never sees a flash of a page that is about to redirect.
