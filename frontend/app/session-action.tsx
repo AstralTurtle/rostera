@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage, type FacultyClass } from "@/lib/faculty";
 
@@ -67,6 +67,19 @@ export function SessionAction({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [locationIssue, setLocationIssue] = useState<string | null>(null);
+  // With cacheComponents, Next hides this page instead of unmounting it when we
+  // navigate to the session, so `busy` would still be true on the way back.
+  // Reset it when the page is hidden (node_modules/next/dist/docs/app/guides/
+  // preserving-ui-state.md, "Resetting stale status messages").
+  const navigating = useRef(false);
+  useLayoutEffect(() => {
+    return () => {
+      if (navigating.current) {
+        navigating.current = false;
+        setBusy(false);
+      }
+    };
+  }, []);
 
   // `allowNoLocation` is the instructor's explicit choice to go ahead without one.
   async function start(allowNoLocation = false) {
@@ -90,8 +103,10 @@ export function SessionAction({
         method: "POST",
         body: JSON.stringify(coords ?? {}),
       });
+      navigating.current = true;
       router.push(sessionHref(course.class_id, session.session_id, session.location_recorded));
-      // Stay busy: the button shouldn't be clickable again while we navigate.
+      // Stay busy until the page is hidden: the button shouldn't be clickable
+      // again while we navigate.
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);
