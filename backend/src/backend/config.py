@@ -12,6 +12,8 @@ class Settings:
     licensing_service_token: str
     license_key: str | None
     geofence_radius_m: float
+    app_env: str
+    license_skip: bool
 
 
 def _required(name: str) -> str:
@@ -25,6 +27,14 @@ def get_settings() -> Settings:
     jwt_secret = _required("JWT_SECRET")
     if len(jwt_secret.encode()) < 32:
         raise RuntimeError("JWT_SECRET must be at least 32 bytes")
+
+    app_env = os.environ.get("APP_ENV", "production").strip().lower()
+    license_skip_value = os.environ.get(
+        "ROSTERA_LICENSE_SKIP", "false"
+    ).strip().lower()
+    if license_skip_value not in {"true", "false", "1", "0", "yes", "no", "on", "off"}:
+        raise RuntimeError("ROSTERA_LICENSE_SKIP must be a boolean value")
+    license_skip = license_skip_value in {"true", "1", "yes", "on"}
 
     geofence_radius_m = float(os.environ.get("GEOFENCE_RADIUS_M", "100"))
     if geofence_radius_m <= 0:
@@ -52,4 +62,6 @@ def get_settings() -> Settings:
         ),
         license_key=os.environ.get("ROSTERA_LICENSE_KEY"),
         geofence_radius_m=geofence_radius_m,
+        app_env=app_env,
+        license_skip=license_skip,
     )

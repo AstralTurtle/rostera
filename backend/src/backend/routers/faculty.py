@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from psycopg import errors
 from pydantic import BaseModel, Field, model_validator
 
 from backend.auth import ClassMember, CurrentUserDep, Role, require_class_role
@@ -74,24 +75,24 @@ def start_session(
     member: StaffDep, body: StartSessionIn, conn: Conn
 ) -> StartSessionOut:
     """Open an attendance session; returns the first code."""
-    open_row = conn.execute(
-        "SELECT 1 FROM attendance_sessions "
-        "WHERE class_id = %s AND session_status = 'open'",
-        (member.class_id,),
-    ).fetchone()
-    if open_row is not None:
+    # The stored procedure (migration 000003) allows one open session per
+    # class, even if two requests arrive at the same moment.
+    try:
+        session_id = conn.execute(
+            "CALL start_attendance_session(%s, %s, NULL)",
+            (member.class_id, member.user.user_id),
+        ).fetchone()["p_session_id"]
+    except errors.UniqueViolation:
+        conn.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This class already has an open session",
-        )
+        ) from None
 
     row = conn.execute(
-        """
-        INSERT INTO attendance_sessions (class_id, started_by)
-        VALUES (%s, %s)
-        RETURNING session_id, started_at, session_status
-        """,
-        (member.class_id, member.user.user_id),
+        "SELECT session_id, started_at, session_status "
+        "FROM attendance_sessions WHERE session_id = %s",
+        (session_id,),
     ).fetchone()
 
     key = str(row["session_id"])
