@@ -33,15 +33,21 @@ function AttendanceSessionWidget({ classId }: { classId: number }) {
   }, [classId]);
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-accent bg-accent/5 p-5">
-      <h2 className="text-xl font-bold">Attendance</h2>
-      {error ? (
-        <p role="alert">Couldn&apos;t load attendance: {error}</p>
-      ) : course ? (
-        <SessionAction course={course} />
-      ) : (
-        <p role="status">Loading…</p>
-      )}
+    <section className="card flex min-h-64 flex-col">
+      <div className="card-bar h-12 bg-accent text-accent-foreground">
+        <span>Attendance</span>
+        <span>Session</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <h2 className="font-display text-2xl font-black">Take attendance</h2>
+        {error ? (
+          <p role="alert" className="field-error">Couldn&apos;t load attendance: {error}</p>
+        ) : course ? (
+          <SessionAction course={course} />
+        ) : (
+          <p role="status">Loading…</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -77,28 +83,34 @@ function AnalyticsWidget() {
   if (!ANALYTICS_URL || enabled === null) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-black/15 p-5 dark:border-white/20">
-      <h2 className="text-xl font-bold">Analytics</h2>
+    <section className="card flex min-h-64 flex-col">
+      <div className="card-bar h-12 bg-yellow">
+        <span>Analytics</span>
+        <span>{enabled ? "Add-on" : "Not included"}</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-4 p-5">
+      <h2 className="font-display text-2xl font-black">Attendance dashboard</h2>
       {enabled ? (
         <>
-          <p className="text-sm opacity-70">
+          <p className="text-sm">
             Attendance rates by class, session and student, from closed sessions.
           </p>
           <a
             href={ANALYTICS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-auto rounded-md bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-foreground"
+            className="btn btn-dark mt-auto"
           >
             Open dashboard ↗
           </a>
         </>
       ) : (
-        <p className="text-sm opacity-70">
+        <p className="text-sm">
           The analytics dashboard is an add-on that your institution&apos;s plan doesn&apos;t
           include yet.
         </p>
       )}
+      </div>
     </section>
   );
 }

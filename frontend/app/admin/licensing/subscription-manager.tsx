@@ -254,38 +254,38 @@ export function SubscriptionManager({
 
   const label = "flex flex-col gap-2 text-sm font-semibold";
   const input =
-    "h-12 w-full rounded-xl border border-black/15 bg-transparent px-3 font-normal dark:border-white/20";
+    "field";
   const button =
-    "h-12 rounded-xl bg-accent px-4 font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50";
+    "btn btn-dark";
 
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h2 className="text-xl font-semibold">Subscription management</h2>
+        <h2 className="display text-2xl">Subscription management</h2>
         <p className="mt-1 text-sm text-foreground/60">
           Create subscriptions, renew existing licenses, and record payments.
         </p>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-500/30 p-4 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="field-error">
           {error}
         </p>
       )}
 
       {success && (
-        <p role="status" className="rounded-xl border border-green-500/30 p-4 text-sm text-green-700 dark:text-green-400">
+        <p role="status" className="badge bg-mint px-4 py-2 text-sm">
           {success}
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-16 lg:grid-cols-2">
         <form
           onSubmit={createSubscription}
-          className="flex flex-col gap-4 rounded-2xl border border-black/10 p-5 dark:border-white/15"
+          className="flex flex-col gap-4 card p-5"
         >
           <div>
-            <h3 className="text-lg font-semibold">Create subscription</h3>
+            <h3 className="font-display text-xl font-black">Create subscription</h3>
             <p className="mt-1 text-sm text-foreground/60">
               Assign a plan and licensing period to an institution.
             </p>
@@ -361,10 +361,10 @@ export function SubscriptionManager({
 
         <form
           onSubmit={renewSubscription}
-          className="flex flex-col gap-4 rounded-2xl border border-black/10 p-5 dark:border-white/15"
+          className="flex flex-col gap-4 card p-5"
         >
           <div>
-            <h3 className="text-lg font-semibold">Renew subscription</h3>
+            <h3 className="font-display text-xl font-black">Renew subscription</h3>
             <p className="mt-1 text-sm text-foreground/60">
               Extend an existing subscription and reactivate it.
             </p>
@@ -418,10 +418,10 @@ export function SubscriptionManager({
 
         <form
           onSubmit={recordPayment}
-          className="flex flex-col gap-4 rounded-2xl border border-black/10 p-5 dark:border-white/15 lg:col-span-2"
+          className="flex flex-col gap-4 card p-5 lg:col-span-2"
         >
           <div>
-            <h3 className="text-lg font-semibold">Record mock payment</h3>
+            <h3 className="font-display text-xl font-black">Record mock payment</h3>
             <p className="mt-1 text-sm text-foreground/60">
               Record a manual payment using the selected subscription&apos;s annual
               plan fee. No card is charged.

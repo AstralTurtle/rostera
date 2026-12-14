@@ -117,12 +117,13 @@ export function SessionAction({
     <div className="mt-auto flex flex-col gap-2">
       {course.open_session_id !== null ? (
         <>
-          <p role="status" className="text-sm font-medium text-accent">
+          <p role="status" className="flex items-center gap-2 text-sm font-semibold">
+            <span aria-hidden className="live-dot" />
             Session open
           </p>
           <Link
             href={sessionHref(course.class_id, course.open_session_id)}
-            className="rounded-md bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-foreground"
+            className="btn btn-dark"
           >
             Open session
           </Link>
@@ -132,43 +133,39 @@ export function SessionAction({
           type="button"
           onClick={() => start()}
           disabled={busy}
-          className={`rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-60 ${
-            featured
-              ? "bg-accent text-accent-foreground"
-              : "border border-black/25 dark:border-white/30"
-          }`}
+          className={`btn ${featured ? "btn-primary" : ""}`}
         >
           {busy ? "Starting…" : "Start session"}
         </button>
       )}
       {locationIssue && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="overlay">
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="no-location-title"
-            className="w-full max-w-sm rounded-xl bg-background p-5 shadow-xl"
+            className="dialog"
           >
-            <h2 id="no-location-title" className="text-lg font-semibold">
+            <h2 id="no-location-title" className="display text-2xl">
               Couldn&apos;t get your location
             </h2>
-            <p className="mt-2 text-sm opacity-80">
+            <p className="mt-3 text-sm">
               {locationIssue} Without it, this session has no geofence and students can check in
               from anywhere.
             </p>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row-reverse">
               <button
                 type="button"
                 autoFocus
                 onClick={() => start()}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+                className="btn btn-primary"
               >
                 Try again
               </button>
               <button
                 type="button"
                 onClick={() => start(true)}
-                className="rounded-md border border-black/25 px-4 py-2 text-sm font-semibold dark:border-white/30"
+                className="btn"
               >
                 Start without location
               </button>
@@ -176,7 +173,7 @@ export function SessionAction({
             <button
               type="button"
               onClick={() => setLocationIssue(null)}
-              className="mt-3 w-full text-center text-sm opacity-70"
+              className="btn btn-quiet btn-sm mt-3 w-full"
             >
               Cancel
             </button>
@@ -184,7 +181,7 @@ export function SessionAction({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="field-error">
           {error}
         </p>
       )}
