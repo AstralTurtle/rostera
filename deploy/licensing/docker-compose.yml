@@ -1,0 +1,91 @@
+# Licensing VM: licensing-db, licensing-api, the admin frontend and Caddy.
+#
+# Deployed by .github/workflows/deploy-licensing.yml, which copies this
+# folder to ~/rostera on the VM and runs `docker compose pull && up -d`.
+# The .env lives only on the VM:  cp .env.example .env   # then fill it in
+#
+# Only Caddy publishes ports. The licensing API is reachable from outside
+# solely through /internal/licenses/verify (see Caddyfile); the admin
+# frontend talks to it over the compose network.
+
+services:
+  licensing-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${LICENSING_POSTGRES_USER:-license_app}
+      POSTGRES_PASSWORD: ${LICENSING_POSTGRES_PASSWORD:?Set LICENSING_POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${LICENSING_POSTGRES_DB:-licensing}
+    volumes:
+      - licensing_pgdata:/var/lib/postgresql/data
+      # Runs only on first start, when the data directory is empty.
+      - ../../licensing/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  licensing-api:
+    # Built and pushed by .github/workflows/deploy-licensing.yml. `build:` is
+    # only for building by hand on a machine that has the source.
+    image: ${IMAGE_PREFIX:-ghcr.io/astralturtle/rostera}-licensing-api:${IMAGE_TAG:-latest}
+    build:
+      context: ../../licensing
+    restart: unless-stopped
+    environment:
+      LICENSING_DATABASE_URL: postgresql://${LICENSING_POSTGRES_USER:-license_app}:${LICENSING_POSTGRES_PASSWORD}@licensing-db:5432/${LICENSING_POSTGRES_DB:-licensing}
+      LICENSING_JWT_SECRET: ${LICENSING_JWT_SECRET:?Set LICENSING_JWT_SECRET in .env (32+ bytes)}
+      LICENSING_SERVICE_TOKEN: ${LICENSING_SERVICE_TOKEN:?Set LICENSING_SERVICE_TOKEN in .env}
+      LICENSING_JWT_EXPIRE_MINUTES: ${LICENSING_JWT_EXPIRE_MINUTES:-60}
+    depends_on:
+      licensing-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    image: ${IMAGE_PREFIX:-ghcr.io/astralturtle/rostera}-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ../../frontend
+      args:
+        # Inlined at build time. The admin pages don't use it; it only has
+        # to be a valid URL.
+        NEXT_PUBLIC_API_URL: https://${LICENSING_HOST:?Set LICENSING_HOST in .env}
+        NEXT_PUBLIC_ACCENT_COLOR: ${NEXT_PUBLIC_ACCENT_COLOR:-}
+        NEXT_PUBLIC_INSTITUTION_NAME: ${NEXT_PUBLIC_INSTITUTION_NAME:-}
+        NEXT_PUBLIC_INSTITUTION_LOGO_URL: ${NEXT_PUBLIC_INSTITUTION_LOGO_URL:-}
+    restart: unless-stopped
+    environment:
+      LICENSING_API_URL: http://licensing-api:8001
+    depends_on:
+      licensing-api:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LICENSING_HOST: ${LICENSING_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - licensing-api
+      - frontend
+
+volumes:
+  licensing_pgdata:
+  caddy_data:
+  caddy_config:

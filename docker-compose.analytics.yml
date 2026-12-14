@@ -1,0 +1,14 @@
+# Optional, for local development only: lets Tableau Desktop on this machine
+# connect to the attendance database (#11). Use it together with the main file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.analytics.yml up --build
+#
+# The database is published on 127.0.0.1:5434, so only this computer can reach
+# it. Port 5434 avoids the test database (5433) and a Postgres installed on the
+# Mac (5432). Connect as the read-only login from backend/scripts/tableau-login.sh,
+# never as the app user. See analytics/README.md.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:5434:5432"
