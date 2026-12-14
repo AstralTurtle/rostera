@@ -1,0 +1,112 @@
+name: Deploy app
+
+# Builds the backend and frontend images for arm64 (the VM is Arm), pushes
+# them to GHCR, then updates the app VM over SSH. Same shape as
+# deploy-licensing.yml; this one is the school's install (#37).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - frontend/**
+      - deploy/app/**
+      - .github/workflows/deploy-app.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-app
+  cancel-in-progress: false
+
+env:
+  IMAGE_PREFIX: ghcr.io/astralturtle/rostera # must be lowercase
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm # native arm64: free for public repos
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: app-backend
+            context: backend
+            build_args: ""
+          - name: app-frontend
+            context: frontend
+            # Inlined into the JS at build time.
+            build_args: |
+              NEXT_PUBLIC_API_URL=https://${{ vars.APP_HOST }}/api
+              NEXT_PUBLIC_ACCENT_COLOR=${{ vars.NEXT_PUBLIC_ACCENT_COLOR }}
+              NEXT_PUBLIC_INSTITUTION_NAME=${{ vars.NEXT_PUBLIC_INSTITUTION_NAME }}
+              NEXT_PUBLIC_INSTITUTION_LOGO_URL=${{ vars.NEXT_PUBLIC_INSTITUTION_LOGO_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/arm64
+          push: true
+          build-args: ${{ matrix.build_args }}
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.name }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.name }}:latest
+          # Links the package to this repo so GITHUB_TOKEN can pull it.
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VM_USER: ${{ vars.APP_VM_USER }}
+      VM_HOST: ${{ vars.APP_VM_HOST }}
+      SSH_OPTS: -i /home/runner/.ssh/id_deploy -o IdentitiesOnly=yes -o ConnectTimeout=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.APP_VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.APP_VM_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy compose files
+        # .env is not in the repo, so it is never overwritten.
+        run: |
+          tar czf - deploy/app backend/migrations backend/db \
+            | ssh $SSH_OPTS "$VM_USER@$VM_HOST" 'mkdir -p ~/rostera && tar xzf - -C ~/rostera'
+
+      - name: Pull and restart
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" \
+            | ssh $SSH_OPTS "$VM_USER@$VM_HOST" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          ssh $SSH_OPTS "$VM_USER@$VM_HOST" "set -e
+            cd ~/rostera/deploy/app
+            test -f .env || { echo 'Missing ~/rostera/deploy/app/.env on the VM'; exit 1; }
+            export IMAGE_TAG='$IMAGE_TAG'
+            docker compose pull
+            docker compose up -d --no-build --remove-orphans
+            docker compose ps
+            docker image prune -f
+            docker logout ghcr.io"

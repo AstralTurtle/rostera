@@ -91,3 +91,49 @@ scripts/test-db.sh
 TEST_DATABASE_URL=postgresql://test:test@localhost:5433/test uv run pytest
 scripts/test-db.sh stop
 ```
+
+## Licensing service
+
+The licensing database and API are optional for local development.
+They are enabled using the Docker Compose `licensing` profile.
+
+### Development without license verification
+
+Set these variables in the repository-root `.env`:
+
+APP_ENV=development
+ROSTERA_LICENSE_SKIP=true
+
+Start the normal stack with `docker compose up --build`.
+
+The backend logs a warning when verification is skipped. This bypass
+is only allowed in development and must never be enabled in production.
+
+### Development with real license verification
+
+Set APP_ENV=development and ROSTERA_LICENSE_SKIP=false in `.env`.
+Also configure LICENSING_JWT_SECRET, LICENSING_SERVICE_TOKEN, and
+ROSTERA_LICENSE_KEY.
+
+Start the licensing service with:
+
+`docker compose --profile licensing up -d --build licensing-api`
+
+Open http://localhost:8001/docs.
+
+Log in through POST /licensing/admin/login, authorize Swagger,
+create or select a plan, create an institution, and create an active
+subscription. Save the generated license key in `.env`.
+
+Start the backend with:
+
+`docker compose --profile licensing up -d --build backend`
+
+When verification is enabled, an invalid or missing license, or an
+unavailable licensing service, prevents backend startup.
+
+### Production
+
+Set APP_ENV=production and ROSTERA_LICENSE_SKIP=false.
+Use production-grade secrets and a valid license key.
+Never enable the development bypass in production.
