@@ -52,7 +52,7 @@ function scrollUpAndReplay(e: MouseEvent<HTMLAnchorElement>) {
 
 export function HomeLogoLink() {
   return (
-    <Link href="/" aria-label="Rostera home" onClick={scrollUpAndReplay} className="w-fit hover:opacity-70">
+    <Link href="/welcome" aria-label="Rostera home" onClick={scrollUpAndReplay} className="w-fit hover:opacity-70">
       <Logo />
     </Link>
   );

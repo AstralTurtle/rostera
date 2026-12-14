@@ -1,125 +1,124 @@
 @import "tailwindcss";
 
-/*
- * Rostera's look: neo-brutalist. Black 2px outlines, hard offset shadows,
- * pill buttons, and flat pink / yellow / mint / orange fills on a warm paper
- * background ruled with a 64px grid.
- *
- * The grid is a layout system, not decoration: the page grid is centered so
- * a line runs half a cell from the middle of the screen, `.shell` is always an
- * odd number of cells wide, and two- and three-column layouts use a one-cell
- * (64px, gap-16) gutter. So the edges of the header, cards and columns land
- * on grid lines. Keep new layouts on that rhythm: widths and gaps in whole
- * cells, card heights in multiples of 64px where the content allows it.
- */
-
 :root {
-  --cell: 64px;
-
   --background: #ffffff;
-  --foreground: #000000;
-  /* Warm off-white behind every page. */
-  --page: #fbf9f1;
-  --grid-line: rgb(0 0 0 / 0.07);
-
-  --pink: #f9d4f4;
-  --yellow: #ffe730;
-  --mint: #49ffcb;
-  --orange: #ff6a13;
-  --danger: #e5372b;
-
-  /* The school's color: main buttons ("Log in", "Start session",
-     "Check in"), focus rings, input focus and the live dot.
-     NEXT_PUBLIC_ACCENT_COLOR overrides it, and app/layout.tsx picks black or
-     white text for it by contrast. Orange when it isn't set. */
-  --primary: var(--orange);
-  --primary-foreground: #ffffff;
-
-  /* Mint highlight: live course cards, code tiles, the logo's tick box. */
-  --accent: var(--mint);
-  --accent-foreground: #000000;
-
-  --shadow: 6px 6px 0 0 var(--foreground);
-  --shadow-sm: 4px 4px 0 0 var(--foreground);
+  --foreground: #171717;
+  /* Institution accent. NEXT_PUBLIC_ACCENT_COLOR overrides it (see
+     app/layout.tsx). White text sits on it, so pick a dark enough color. */
+  --accent: #4f46e5;
+  --accent-foreground: #ffffff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* Use as bg-accent, text-accent, border-accent, text-accent-foreground. */
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/*
+ * The landing page (app/welcome): Rostera's own neo-brutalist look. Black 2px
+ * outlines, hard offset shadows, pill buttons, flat pink / yellow / mint /
+ * orange fills on a warm paper background ruled with a 64px grid. Everything
+ * is scoped to `.landing`, so the rest of the app keeps the styles above, and
+ * the page stays light even in dark mode.
+ *
+ * The grid is a layout system: it's centered so a line runs half a cell from
+ * the middle of the screen, `.shell` is always an odd number of cells wide,
+ * and card rows use a one-cell gutter, so edges land on grid lines.
+ */
+@theme inline {
   --color-page: var(--page);
   --color-pink: var(--pink);
   --color-yellow: var(--yellow);
   --color-mint: var(--mint);
   --color-orange: var(--orange);
-  --color-danger: var(--danger);
-  /* Use as bg-primary / text-primary-foreground, bg-accent, etc. */
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --font-sans: var(--font-inter);
   --font-display: var(--font-google-sans);
-  --font-mono: var(--font-geist-mono);
-  --shadow-neo: var(--shadow);
-  --shadow-neo-sm: var(--shadow-sm);
 }
 
-body {
+.landing {
+  --cell: 64px;
+  --background: #ffffff;
+  --foreground: #000000;
+  --page: #fbf9f1;
+  --grid-line: rgb(0 0 0 / 0.07);
+  --pink: #f9d4f4;
+  --yellow: #ffe730;
+  --mint: #49ffcb;
+  --orange: #ff6a13;
+  /* Rostera's own colors, whatever NEXT_PUBLIC_ACCENT_COLOR a site sets. */
+  --primary: var(--orange);
+  --primary-foreground: #ffffff;
+  --accent: var(--mint);
+  --accent-foreground: #000000;
+  --shadow: 6px 6px 0 0 var(--foreground);
+
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
   background-color: var(--page);
-  /* 1px lines on the top and left edge of every 64px cell. Centered with a
-     line half a cell either side of the middle, so odd-width `.shell`
-     containers start and end on a line. */
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: var(--cell) var(--cell);
   background-position: 50% 0;
 }
-
-html {
-  scroll-behavior: smooth;
-}
-
-::selection {
+.landing ::selection {
   background: var(--yellow);
   color: #000;
+}
+html:has(.landing) {
+  scroll-behavior: smooth;
 }
 
 @layer components {
 /* The content column: an odd number of grid cells, centered. */
-.shell {
+.landing .shell {
   width: calc(100% - 32px);
   margin-inline: auto;
 }
 @media (min-width: 352px) {
-  .shell { width: calc(var(--cell) * 5); }
+  .landing .shell { width: calc(var(--cell) * 5); }
 }
 @media (min-width: 480px) {
-  .shell { width: calc(var(--cell) * 7); }
+  .landing .shell { width: calc(var(--cell) * 7); }
 }
 @media (min-width: 608px) {
-  .shell { width: calc(var(--cell) * 9); }
+  .landing .shell { width: calc(var(--cell) * 9); }
 }
 @media (min-width: 768px) {
-  .shell { width: calc(var(--cell) * 11); }
+  .landing .shell { width: calc(var(--cell) * 11); }
 }
 @media (min-width: 1024px) {
-  .shell { width: calc(var(--cell) * 13); }
+  .landing .shell { width: calc(var(--cell) * 13); }
 }
 @media (min-width: 1280px) {
-  .shell { width: calc(var(--cell) * 17); }
+  .landing .shell { width: calc(var(--cell) * 17); }
 }
 
-.font-display {
+.landing .font-display {
   font-family: var(--font-google-sans), system-ui, sans-serif;
   font-variation-settings: "wdth" 112;
   letter-spacing: -0.02em;
 }
 
 /* Big uppercase headings. */
-.display {
+.landing .display {
   font-family: var(--font-google-sans), system-ui, sans-serif;
   font-variation-settings: "wdth" 112;
   font-weight: 900;
@@ -129,7 +128,7 @@ html {
 }
 
 /* Small mono label in a box, e.g. "COURSE", "SESSION · OPEN". */
-.tag {
+.landing .tag {
   display: inline-flex;
   width: fit-content;
   align-items: center;
@@ -144,7 +143,7 @@ html {
 }
 
 /* Outlined white panel with a hard shadow. */
-.card {
+.landing .card {
   position: relative;
   background: var(--background);
   border: 2px solid var(--foreground);
@@ -152,7 +151,7 @@ html {
 }
 
 /* A card's top bar: mono label left, status right, ruled off below. */
-.card-bar {
+.landing .card-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -165,7 +164,7 @@ html {
 }
 
 /* Pill buttons with a hard shadow that presses in. */
-.btn {
+.landing .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -186,155 +185,37 @@ html {
     box-shadow 150ms ease-out;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) {
+.landing .btn:hover:not(:disabled) {
   transform: translate(1px, 2px);
   box-shadow: 2px 2px 0 0 var(--foreground);
 }
-.btn:active:not(:disabled) {
+.landing .btn:active:not(:disabled) {
   transform: translate(3px, 4px);
   box-shadow: 0 0 0 0 var(--foreground);
 }
-.btn:focus-visible {
+.landing .btn:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 3px;
 }
-.btn:disabled {
+.landing .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.btn-lg {
+.landing .btn-lg {
   min-height: 3.5rem;
   padding-inline: 2rem;
   font-size: 1.0625rem;
 }
-.btn-sm {
-  min-height: 2.25rem;
-  padding: 0.25rem 1rem;
-  font-size: 0.875rem;
-}
-.btn-dark {
+.landing .btn-dark {
   background: var(--foreground);
   color: var(--background);
 }
-.btn-primary {
+.landing .btn-primary {
   background: var(--primary);
   color: var(--primary-foreground);
 }
-.btn-accent {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-.btn-danger {
-  background: var(--danger);
-  color: #fff;
-}
-.btn-quiet {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-.btn-quiet:hover:not(:disabled),
-.btn-quiet:active:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-  text-decoration: underline;
-}
-
-/* Pill text inputs. */
-.field {
-  height: 3.5rem;
-  width: 100%;
-  border: 2px solid var(--foreground);
-  border-radius: 9999px;
-  background: var(--background);
-  padding-inline: 1.25rem;
-  font-size: 1rem;
-  font-weight: 400;
-  outline: none;
-  transition: box-shadow 150ms ease-out;
-}
-.field:focus {
-  border-color: var(--foreground);
-  box-shadow: 3px 4px 0 0 var(--primary);
-}
-.field::placeholder {
-  color: rgb(0 0 0 / 0.4);
-}
-select.field {
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #000 50%),
-    linear-gradient(135deg, #000 50%, transparent 50%);
-  background-position:
-    calc(100% - 1.4rem) 50%,
-    calc(100% - 1.05rem) 50%;
-  background-size: 0.35rem 0.35rem;
-  background-repeat: no-repeat;
-  padding-right: 2.75rem;
-}
-
-/* Error message: a pill with a "!" dot in the school's color. */
-.field-error {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid var(--foreground);
-  border-radius: 9999px;
-  background: var(--background);
-  padding: 0.375rem 1rem 0.375rem 0.375rem;
-  font-size: 0.875rem;
-  box-shadow: 3px 3px 0 0 var(--foreground);
-}
-.field-error::before {
-  content: "!";
-  display: inline-flex;
-  flex-shrink: 0;
-  height: 1.25rem;
-  width: 1.25rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-/* Status pills, e.g. Present / Flagged / Absent. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border: 1px solid var(--foreground);
-  border-radius: 9999px;
-  padding: 0.0625rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Modal backdrop and box. */
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 0.45);
-  padding: 1rem;
-}
-.dialog {
-  width: 100%;
-  max-width: calc(var(--cell) * 7);
-  background: var(--background);
-  border: 2px solid var(--foreground);
-  box-shadow: 8px 8px 0 0 var(--foreground);
-  padding: 1.5rem;
-}
-
 /* The live dot next to "Live" / "Open". */
-.live-dot {
+.landing .live-dot {
   height: 0.625rem;
   width: 0.625rem;
   border-radius: 9999px;
@@ -345,13 +226,13 @@ select.field {
   50% { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-dot { animation: none; }
+  .landing .live-dot { animation: none; }
 }
 
 /* The page grid on a section of its own, measured from the section's top
    edge, so its first line meets the section's top border. Same horizontal
    offset as the body grid. */
-.grid-bg {
+.landing .grid-bg {
   background-color: var(--page);
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
@@ -361,13 +242,13 @@ select.field {
 }
 
 /* Landing page entrance: fade up, with a per-element delay. */
-.rise {
+.landing .rise {
   animation: rise 600ms ease-out both;
 }
-.rise-sm {
+.landing .rise-sm {
   animation: rise-sm 400ms ease-out both;
 }
-.pop {
+.landing .pop {
   animation: pop 250ms ease-out both;
 }
 @keyframes rise {
@@ -380,6 +261,6 @@ select.field {
   from { transform: scale(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rise, .rise-sm, .pop { animation: none; }
+  .landing .rise, .landing .rise-sm, .landing .pop { animation: none; }
 }
 }
